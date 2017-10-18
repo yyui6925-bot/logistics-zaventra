@@ -13,7 +13,9 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'thrumble.logistics'),
+    'demo_password' => env('DEMO_PASSWORD'),
+
+    'name' => env('APP_NAME', 'Zaventra Holdings'),
 
     /*
     |--------------------------------------------------------------------------

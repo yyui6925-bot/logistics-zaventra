@@ -161,14 +161,16 @@
                     </div>
                     <div>
                         <span class="text-emerald-700 block">OTP Verification:</span>
-                        <strong class="text-emerald-900">Verified ({{ $shipment->delivery_otp }})</strong>
+                        <strong class="text-emerald-900">{{ $shipment->otp_verified_at ? 'Verified' : 'Unverified' }}</strong>
                     </div>
                 </div>
                 @if($shipment->pod_signature)
                 <div class="pt-2">
                     <span class="text-emerald-700 text-xs block mb-1">Signature:</span>
                     <div class="bg-white p-2 rounded border border-emerald-200 inline-block">
-                        {!! $shipment->pod_signature !!}
+                        @if(preg_match('/\Adata:image\/png;base64,[A-Za-z0-9+\/=]+\z/', $shipment->pod_signature))
+                            <img alt="Delivery signature" src="{{ $shipment->pod_signature }}">
+                        @endif
                     </div>
                 </div>
                 @endif
@@ -198,19 +200,12 @@
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
                 <h3 class="font-bold text-slate-900 text-sm">Operational Status Action</h3>
 
+                @if(auth()->user()->isAdmin() || in_array(auth()->user()->role, ['operations', 'hub_manager', 'branch_manager'], true))
                 <form action="{{ route('shipments.update_status', $shipment->id) }}" method="POST" class="space-y-3 text-xs">
                     @csrf
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">Transition Status</label>
                         <select name="status" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
-                            <option value="booked" {{ $shipment->status == 'booked' ? 'selected' : '' }}>Booked</option>
-                            <option value="picked_up" {{ $shipment->status == 'picked_up' ? 'selected' : '' }}>Picked Up</option>
-                            <option value="received_at_hub" {{ $shipment->status == 'received_at_hub' ? 'selected' : '' }}>Received at Hub</option>
-                            <option value="sorted" {{ $shipment->status == 'sorted' ? 'selected' : '' }}>Sorted</option>
-                            <option value="in_transit" {{ $shipment->status == 'in_transit' ? 'selected' : '' }}>In Transit</option>
-                            <option value="out_for_delivery" {{ $shipment->status == 'out_for_delivery' ? 'selected' : '' }}>Out for Delivery</option>
-                            <option value="delivered" {{ $shipment->status == 'delivered' ? 'selected' : '' }}>Delivered</option>
-                            <option value="failed_attempt" {{ $shipment->status == 'failed_attempt' ? 'selected' : '' }}>Failed Attempt</option>
                             <option value="cancelled" {{ $shipment->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
                         </select>
                     </div>
@@ -229,6 +224,7 @@
                         Update Status
                     </button>
                 </form>
+                @endif
             </div>
 
             <!-- Milestone Events Timeline -->

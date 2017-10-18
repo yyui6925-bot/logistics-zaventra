@@ -12,6 +12,7 @@ use App\Services\ShipmentBookingService;
 use App\Services\ShipmentTrackingService;
 use App\Services\ShippingLabelService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ShipmentController extends Controller
 {
@@ -24,7 +25,7 @@ class ShipmentController extends Controller
 
     public function index(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $query = Shipment::where('company_id', $companyId)
             ->with(['customer', 'branch', 'originHub', 'destinationHub']);
@@ -60,7 +61,7 @@ class ShipmentController extends Controller
 
     public function create()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $branches = Branch::where('company_id', $companyId)->get();
         $hubs = Hub::where('company_id', $companyId)->get();
@@ -72,7 +73,7 @@ class ShipmentController extends Controller
 
     public function calculateRate(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
             'origin_postal_code' => 'required',
@@ -104,10 +105,11 @@ class ShipmentController extends Controller
 
     public function store(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
-            'branch_id' => 'nullable|exists:branches,id',
+            'branch_id' => 'required|exists:branches,id',
+            'booking_token' => 'required|uuid',
             'customer_id' => 'nullable|exists:customers,id',
             'reference_number' => 'nullable|string|max:100',
             'service_type' => 'required|in:standard,express,same_day,heavy',
@@ -137,6 +139,8 @@ class ShipmentController extends Controller
         ]);
 
         $validated['company_id'] = $companyId;
+        $validated['booking_key'] = hash('sha256', 'web:'.auth()->id().':'.$validated['booking_token']);
+        unset($validated['booking_token']);
 
         $shipment = $this->bookingService->book($validated, auth()->id());
 
@@ -146,7 +150,7 @@ class ShipmentController extends Controller
 
     public function show($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $shipment = Shipment::where('company_id', $companyId)
             ->with([
@@ -172,7 +176,7 @@ class ShipmentController extends Controller
 
     public function label($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $shipment = Shipment::where('company_id', $companyId)->with(['company', 'packages'])->findOrFail($id);
 
         $data = $this->labelService->generateLabelData($shipment);
@@ -182,7 +186,7 @@ class ShipmentController extends Controller
 
     public function invoice($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $shipment = Shipment::where('company_id', $companyId)->with(['company', 'customer', 'packages'])->findOrFail($id);
 
         return view('shipments.invoice', compact('shipment'));
@@ -190,40 +194,28 @@ class ShipmentController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $shipment = Shipment::where('company_id', $companyId)->findOrFail($id);
 
         $validated = $request->validate([
-            'status' => 'required|string',
+            'status' => 'required|in:cancelled',
             'location' => 'nullable|string',
             'description' => 'nullable|string',
         ]);
 
-        $statusTitles = [
-            'booked' => 'Shipment Booked',
-            'pickup_scheduled' => 'Pickup Scheduled',
-            'picked_up' => 'Picked Up',
-            'received_at_hub' => 'Received at Hub',
-            'sorted' => 'Sorted for Destination',
-            'in_transit' => 'In Transit',
-            'out_for_delivery' => 'Out for Delivery',
-            'delivered' => 'Delivered',
-            'failed_attempt' => 'Delivery Failed',
-            'cancelled' => 'Cancelled',
-        ];
+        DB::transaction(function () use ($shipment, $validated): void {
+            $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
+            abort_unless($shipment->status === 'booked' && $shipment->payment_status !== 'paid', 409, 'Only unpaid booked shipments can be cancelled here.');
+            $this->trackingService->updateStatus(
+                shipment: $shipment,
+                newStatus: 'cancelled',
+                statusTitle: 'Cancelled',
+                location: $validated['location'] ?? null,
+                description: $validated['description'] ?? null,
+                userId: auth()->id()
+            );
+        }, 5);
 
-        $title = $statusTitles[$validated['status']] ?? ucwords(str_replace('_', ' ', $validated['status']));
-
-        $this->trackingService->updateStatus(
-            shipment: $shipment,
-            newStatus: $validated['status'],
-            statusTitle: $title,
-            location: $validated['location'],
-            description: $validated['description'],
-            userId: auth()->id()
-        );
-
-        return back()->with('success', "Shipment status updated to {$title}.");
+        return back()->with('success', 'Shipment cancelled.');
     }
 }
-

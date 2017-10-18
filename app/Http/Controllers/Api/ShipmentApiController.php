@@ -24,11 +24,8 @@ class ShipmentApiController extends Controller
      */
     public function book(Request $request): JsonResponse
     {
-        // Authenticate merchant via X-API-KEY or Bearer token
-        $apiKey = $request->header('X-API-KEY') ?? $request->bearerToken();
-        $customer = Customer::where('api_key', $apiKey)->first();
-
-        $companyId = $customer?->company_id ?? 1;
+        $customer = $this->authenticateCustomer($request);
+        $companyId = $customer->company_id;
 
         $validated = $request->validate([
             'reference_number' => 'nullable|string|max:100',
@@ -57,10 +54,14 @@ class ShipmentApiController extends Controller
         ]);
 
         $validated['company_id'] = $companyId;
-        $validated['customer_id'] = $customer?->id;
+        $validated['customer_id'] = $customer->id;
+
+        $key = $request->header('Idempotency-Key') ?: ($validated['reference_number'] ?? null);
+        abort_unless(is_string($key) && strlen($key) <= 128 && trim($key) !== '', 422, 'Provide an idempotency key or booking reference.');
+        $validated['booking_key'] = hash('sha256', 'api:'.$customer->id.':'.$key);
 
         try {
-            $shipment = $this->bookingService->book($validated, $customer?->user_id);
+            $shipment = $this->bookingService->book($validated, $customer->user_id);
 
             return response()->json([
                 'success' => true,
@@ -71,15 +72,17 @@ class ShipmentApiController extends Controller
                     'status' => $shipment->status,
                     'chargeable_weight' => $shipment->chargeable_weight,
                     'total_freight' => $shipment->total_freight,
-                    'delivery_otp' => $shipment->delivery_otp,
                     'estimated_delivery' => $shipment->estimated_delivery_at?->toIso8601String(),
                 ],
             ], 201);
+        } catch (\Illuminate\Validation\ValidationException|\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
         } catch (\Throwable $e) {
+            report($e);
             return response()->json([
                 'success' => false,
-                'message' => $e->getMessage(),
-            ], 422);
+                'message' => 'Unable to book shipment.',
+            ], 500);
         }
     }
 
@@ -101,17 +104,12 @@ class ShipmentApiController extends Controller
             'success' => true,
             'data' => [
                 'awb_number' => $shipment->awb_number,
-                'reference_number' => $shipment->reference_number,
                 'status' => $shipment->status,
                 'origin' => $shipment->sender_city,
                 'destination' => $shipment->receiver_city,
-                'current_location' => $shipment->current_location,
                 'delivered_at' => $shipment->delivered_at?->toIso8601String(),
                 'events' => $shipment->trackingEvents->map(fn ($e) => [
                     'status' => $e->status,
-                    'title' => $e->status_title,
-                    'location' => $e->location,
-                    'description' => $e->description,
                     'time' => $e->event_time?->toIso8601String(),
                 ]),
             ],
@@ -123,6 +121,7 @@ class ShipmentApiController extends Controller
      */
     public function calculateRate(Request $request): JsonResponse
     {
+        $customer = $this->authenticateCustomer($request);
         $validated = $request->validate([
             'origin_postal_code' => 'required',
             'destination_postal_code' => 'required',
@@ -134,14 +133,15 @@ class ShipmentApiController extends Controller
         ]);
 
         $quote = $this->rateService->calculate(
-            companyId: 1,
+            companyId: $customer->company_id,
             originPin: $validated['origin_postal_code'],
             destinationPin: $validated['destination_postal_code'],
             chargeableWeight: (float) $validated['chargeable_weight'],
             serviceType: $validated['service_type'] ?? 'standard',
             paymentType: $validated['payment_type'] ?? 'prepaid',
             codAmount: (float) ($validated['cod_amount'] ?? 0),
-            declaredValue: (float) ($validated['declared_value'] ?? 0)
+            declaredValue: (float) ($validated['declared_value'] ?? 0),
+            customer: $customer
         );
 
         return response()->json([
@@ -149,5 +149,19 @@ class ShipmentApiController extends Controller
             'data' => $quote,
         ]);
     }
-}
+    private function authenticateCustomer(Request $request): Customer
+    {
+        $key = $request->header('X-API-KEY') ?? $request->bearerToken();
+        abort_unless(is_string($key) && trim($key) !== '' && strlen($key) <= 64, 401);
 
+        $customer = Customer::where('api_key', $key)
+            ->where('status', 'active')
+            ->where('customer_type', 'merchant')
+            ->whereHas('company', fn ($query) => $query->where('status', 'active'))
+            ->first();
+
+        abort_unless($customer && hash_equals($customer->api_key, $key), 401);
+
+        return $customer;
+    }
+}

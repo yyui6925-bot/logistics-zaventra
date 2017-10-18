@@ -40,30 +40,8 @@
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Credit Balance</span>
-            <h3 class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($customer->credit_limit ?? 25000, 2) }}</h3>
+            <h3 class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($customer->credit_limit ?? 0, 2) }}</h3>
             <span class="text-xs text-slate-500">Cycle: {{ ucfirst($customer->billing_cycle ?? 'weekly') }}</span>
-        </div>
-    </div>
-
-    <!-- API Keys for E-Commerce Integration (Shopify, WooCommerce, Magento) -->
-    <div class="bg-slate-900 text-white p-5 rounded-xl border border-slate-800 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <i data-lucide="code" class="w-4 h-4 text-emerald-400"></i>
-                E-Commerce Store API Keys (Shopify / WooCommerce / Custom)
-            </h3>
-            <span class="text-[10px] text-emerald-400 font-bold uppercase">Ready for API Booking</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-            <div>
-                <span class="text-slate-400 block text-[10px] uppercase font-sans">API Endpoint</span>
-                <input type="text" readonly value="{{ url('/api/v1/shipments/book') }}" class="w-full mt-1 bg-slate-800 border border-slate-700 text-emerald-400 p-2 rounded text-xs">
-            </div>
-            <div>
-                <span class="text-slate-400 block text-[10px] uppercase font-sans">X-API-KEY Token</span>
-                <input type="text" readonly value="{{ $customer->api_key ?? 'fn_live_key_98a72b1640c4' }}" class="w-full mt-1 bg-slate-800 border border-slate-700 text-amber-400 p-2 rounded text-xs">
-            </div>
         </div>
     </div>
 

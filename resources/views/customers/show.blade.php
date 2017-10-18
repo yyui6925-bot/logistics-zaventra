@@ -19,28 +19,6 @@
     </div>
 
     <!-- API Credentials Card (for Merchants) -->
-    @if($customer->api_key)
-    <div class="bg-slate-900 text-white p-5 rounded-xl border border-slate-800 space-y-3">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h3 class="font-bold text-xs uppercase tracking-wider text-slate-300 flex items-center gap-2">
-                <i data-lucide="key" class="w-4 h-4 text-amber-400"></i>
-                REST API & Webhook Credentials
-            </h3>
-            <span class="text-[10px] text-emerald-400 font-bold uppercase">Integration Active</span>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-mono">
-            <div>
-                <span class="text-slate-400 block text-[10px] uppercase font-sans">API Key (X-API-KEY Header)</span>
-                <input type="text" readonly value="{{ $customer->api_key }}" class="w-full mt-1 bg-slate-800 border border-slate-700 text-amber-400 p-2 rounded text-xs">
-            </div>
-            <div>
-                <span class="text-slate-400 block text-[10px] uppercase font-sans">API Secret</span>
-                <input type="text" readonly value="{{ $customer->api_secret }}" class="w-full mt-1 bg-slate-800 border border-slate-700 text-slate-400 p-2 rounded text-xs">
-            </div>
-        </div>
-    </div>
-    @endif
 
     <!-- Profile & Metrics Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">

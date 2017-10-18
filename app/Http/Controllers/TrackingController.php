@@ -13,7 +13,7 @@ class TrackingController extends Controller
 
     public function track(Request $request, ?string $awb = null)
     {
-        $searchAwb = $awb ?? $request->query('awb');
+        $searchAwb = $awb ?? $request->validate(['awb' => 'nullable|string|max:40'])['awb'] ?? null;
         $shipment = null;
 
         if ($searchAwb) {

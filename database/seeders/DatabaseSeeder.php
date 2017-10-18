@@ -37,11 +37,17 @@ use App\Models\Vehicle;
 use App\Services\AccountingService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $password = config('app.demo_password');
+        if (! app()->environment('local', 'testing') || ! is_string($password) || strlen($password) < 16) {
+            throw new \RuntimeException('Demo seeding requires a local or testing environment and a DEMO_PASSWORD of at least 16 characters.');
+        }
+
         // 1. Company
         $company = Company::create([
             'name' => 'thrumble.logistics',
@@ -267,7 +273,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchMum->id,
             'name' => 'Vikramaditya Singhania (System Admin)',
             'email' => 'admin@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'admin',
             'phone' => '+91 98200 11000',
             'status' => 'active',
@@ -279,7 +285,7 @@ class DatabaseSeeder extends Seeder
             'hub_id' => $hubBom->id,
             'name' => 'Priya Sharma (Ops Manager)',
             'email' => 'operations@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'operations',
             'phone' => '+91 98100 22001',
             'status' => 'active',
@@ -290,7 +296,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchMum->id,
             'name' => 'Rajesh Kumar (Delivery Agent)',
             'email' => 'rider1@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'delivery_agent',
             'phone' => '+91 98201 33001',
             'status' => 'active',
@@ -301,7 +307,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchDel->id,
             'name' => 'Suresh Patel (Delivery Agent)',
             'email' => 'rider2@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'delivery_agent',
             'phone' => '+91 98301 44002',
             'status' => 'active',
@@ -312,7 +318,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchBlr->id,
             'name' => 'Manoj Gaikwad (Delivery Agent)',
             'email' => 'rider3@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'delivery_agent',
             'phone' => '+91 98401 55003',
             'status' => 'active',
@@ -325,7 +331,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchMum->id,
             'name' => 'Gurpreet Singh (Fleet Driver)',
             'email' => 'driver1@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'driver',
             'phone' => '+91 98111 55001',
             'status' => 'active',
@@ -336,7 +342,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchDel->id,
             'name' => 'Harbhajan Sandhu (Linehaul Driver)',
             'email' => 'driver2@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'driver',
             'phone' => '+91 98112 55002',
             'status' => 'active',
@@ -350,7 +356,7 @@ class DatabaseSeeder extends Seeder
             'branch_id' => $branchMum->id,
             'name' => 'Anita Desai (Head Accountant)',
             'email' => 'finance@thrumble.logistics',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'accountant',
             'phone' => '+91 98212 66001',
             'status' => 'active',
@@ -361,7 +367,7 @@ class DatabaseSeeder extends Seeder
             'company_id' => $company->id,
             'name' => 'Rohan Mehra (FabIndia Logistics)',
             'email' => 'merchant@fashionnova.demo',
-            'password' => Hash::make('password'),
+            'password' => Hash::make($password),
             'role' => 'merchant',
             'phone' => '+91 98200 77001',
             'status' => 'active',
@@ -502,8 +508,8 @@ class DatabaseSeeder extends Seeder
                 'gst_number' => ($b['type'] !== 'retail') ? ('27' . strtoupper(substr(md5($b['name']), 0, 10)) . '1Z' . rand(1, 9)) : null,
                 'credit_limit' => ($b['type'] !== 'retail') ? (rand(10, 50) * 10000.00) : 0.00,
                 'billing_cycle' => 'weekly',
-                'api_key' => ($b['type'] === 'merchant') ? ('trl_key_' . substr(md5($b['name']), 0, 16)) : null,
-                'api_secret' => ($b['type'] === 'merchant') ? substr(hash('sha256', $b['name']), 0, 32) : null,
+                'api_key' => ($b['type'] === 'merchant') ? Str::random(48) : null,
+                'api_secret' => ($b['type'] === 'merchant') ? Str::random(48) : null,
                 'status' => 'active',
             ]);
 

@@ -16,7 +16,7 @@ class PickupController extends Controller
 
     public function index(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $pickups = PickupRequest::where('company_id', $companyId)
             ->with(['customer', 'assignedAgent'])
@@ -24,6 +24,7 @@ class PickupController extends Controller
             ->paginate(15);
 
         $agents = User::where('company_id', $companyId)
+            ->when(! auth()->user()->isAdmin(), fn ($query) => $query->where('branch_id', auth()->user()->branch_id))
             ->whereIn('role', ['pickup_agent', 'delivery_agent', 'operations'])
             ->get();
 
@@ -32,7 +33,7 @@ class PickupController extends Controller
 
     public function create()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $customers = Customer::where('company_id', $companyId)->get();
 
         return view('pickups.create', compact('customers'));
@@ -40,7 +41,7 @@ class PickupController extends Controller
 
     public function store(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
             'customer_id' => 'nullable|exists:customers,id',
@@ -57,6 +58,7 @@ class PickupController extends Controller
         ]);
 
         $validated['company_id'] = $companyId;
+        $validated['branch_id'] = auth()->user()->branch_id;
         $pickup = $this->pickupService->createRequest($validated);
 
         return redirect()->route('pickups.index')->with('success', "Pickup request {$pickup->pickup_code} created successfully!");

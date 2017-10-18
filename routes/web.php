@@ -14,20 +14,20 @@ use App\Http\Controllers\PublicWebsiteController;
 use App\Http\Controllers\RtoController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Middleware\AuthorizeWorkspace;
 use Illuminate\Support\Facades\Route;
 
 // Public Website & Tracking
 Route::get('/', [PublicWebsiteController::class, 'index'])->name('home');
-Route::get('/track/{awb?}', [TrackingController::class, 'track'])->name('tracking.public');
+Route::get('/track/{awb?}', [TrackingController::class, 'track'])->middleware('throttle:30,1')->name('tracking.public');
 
 // Authentication
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::get('/quick-login/{role}', [AuthController::class, 'quickLogin'])->name('quick.login');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1')->name('login.post');
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 
 // Authenticated Application Routes
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
     // Master Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

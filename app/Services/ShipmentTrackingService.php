@@ -57,15 +57,9 @@ class ShipmentTrackingService
     /**
      * Get shipment with full tracking events for public or dashboard view.
      */
-    public function track(string $awbOrRef): ?Shipment
+    public function track(string $awb): ?Shipment
     {
-        $term = trim($awbOrRef);
-        return Shipment::with(['trackingEvents' => function ($q) {
-            $q->orderBy('event_time', 'desc')->orderBy('id', 'desc');
-        }, 'packages', 'deliveryProof', 'originHub', 'destinationHub'])
-            ->where('awb_number', $term)
-            ->orWhere('reference_number', $term)
-            ->first();
+        return Shipment::with('trackingEvents')->where('awb_number', trim($awb))->first();
     }
 }
 

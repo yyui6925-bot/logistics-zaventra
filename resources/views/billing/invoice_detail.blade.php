@@ -31,7 +31,7 @@
                 <p class="text-xs text-slate-500 font-bold uppercase tracking-wider">Official Tax Invoice</p>
                 <div class="text-xs text-slate-600 mt-2">
                     Plot No. C-59, G Block, Bandra Kurla Complex (BKC), Mumbai, Maharashtra 400051<br>
-                    GSTIN: 27AAACW1234F1Z5 • billing@thrumble.logistics
+                    GSTIN: 27AAACW1234F1Z5 • billing@{{ config('app.name') }}
                 </div>
             </div>
 

@@ -21,7 +21,7 @@ class BillingController extends Controller
 
     public function invoices()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $invoices = Invoice::where('company_id', $companyId)
             ->with(['customer', 'items'])
@@ -51,7 +51,7 @@ class BillingController extends Controller
 
     public function showInvoice($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $invoice = Invoice::where('company_id', $companyId)
             ->with(['customer', 'items.shipment'])
@@ -62,7 +62,7 @@ class BillingController extends Controller
 
     public function expenses()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $expenses = Expense::where('company_id', $companyId)
             ->with(['branch', 'approvedBy'])
@@ -77,7 +77,7 @@ class BillingController extends Controller
 
     public function storeExpense(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
             'branch_id' => 'nullable|exists:branches,id',
@@ -97,7 +97,7 @@ class BillingController extends Controller
 
     public function ledger()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $accounts = LedgerAccount::where('company_id', $companyId)->get();
         if ($accounts->isEmpty()) {

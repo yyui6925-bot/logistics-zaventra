@@ -12,7 +12,7 @@ class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $customers = Customer::where('company_id', $companyId)
             ->with(['rateCard'])
@@ -25,7 +25,7 @@ class CustomerController extends Controller
 
     public function create()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $rateCards = RateCard::where('company_id', $companyId)->get();
 
         return view('customers.create', compact('rateCards'));
@@ -33,7 +33,7 @@ class CustomerController extends Controller
 
     public function store(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
             'customer_type' => 'required|in:retail,corporate,merchant',
@@ -63,8 +63,6 @@ class CustomerController extends Controller
             'gst_number' => $validated['gst_number'] ?? null,
             'credit_limit' => $validated['credit_limit'] ?? 0.00,
             'rate_card_id' => $validated['rate_card_id'] ?? null,
-            'api_key' => 'key_' . Str::random(24),
-            'api_secret' => 'sec_' . Str::random(32),
             'status' => 'active',
         ]);
 
@@ -84,7 +82,7 @@ class CustomerController extends Controller
 
     public function show($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $customer = Customer::where('company_id', $companyId)
             ->with(['addresses', 'rateCard', 'shipments' => fn ($q) => $q->latest()->take(10)])

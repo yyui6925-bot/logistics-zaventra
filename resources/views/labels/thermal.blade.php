@@ -169,7 +169,7 @@
     <div class="label-container">
         <!-- Header -->
         <div class="header">
-            <div class="company-title">thrumble.logistics</div>
+            <div class="company-title">{{ config('app.name') }}</div>
             <div class="service-badge">{{ $shipment->service_type }}</div>
         </div>
 

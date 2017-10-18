@@ -105,7 +105,7 @@ class ShipmentWorkflowTest extends TestCase
         $response = $this->get('/track/' . $shipment->awb_number);
         $response->assertStatus(200);
         $response->assertSee($shipment->awb_number);
-        $response->assertSee('Jane Doe');
+        $response->assertDontSee('Jane Doe');
     }
 
     public function test_hub_inbound_and_manifest_dispatch(): void
@@ -204,6 +204,8 @@ class ShipmentWorkflowTest extends TestCase
 
         // Test COD Settlement generation for merchant
         $settlementService = app(CodSettlementService::class);
+        $this->assertNull($settlementService->generateSettlement($this->customer));
+        app(\App\Services\CodCollectionService::class)->depositToBranch($shipment->codCollection, $this->rider->id);
         $settlement = $settlementService->generateSettlement($this->customer);
 
         $this->assertNotNull($settlement);

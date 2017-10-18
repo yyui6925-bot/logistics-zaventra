@@ -20,7 +20,12 @@ class HubProcessingService
     public function inboundScan(Hub $hub, string $awbNumber, ?int $userId = null): Shipment
     {
         return DB::transaction(function () use ($hub, $awbNumber, $userId) {
-            $shipment = Shipment::where('awb_number', trim($awbNumber))->firstOrFail();
+            $shipment = Shipment::where('company_id', $hub->company_id)->where('awb_number', trim($awbNumber))->lockForUpdate()->firstOrFail();
+            abort_unless(in_array($shipment->status, ['booked', 'pickup_scheduled', 'picked_up', 'received_at_hub'], true)
+                && (! $shipment->current_hub_id || $shipment->current_hub_id === $hub->id), 409);
+            if ($shipment->current_hub_id === $hub->id && $shipment->status === 'received_at_hub') {
+                return $shipment;
+            }
             $shipment->current_hub_id = $hub->id;
             $shipment->current_location = "Hub - {$hub->name} ({$hub->city})";
             $shipment->status = 'received_at_hub';
@@ -53,7 +58,7 @@ class HubProcessingService
     public function sortScan(Hub $hub, string $awbNumber, ?string $bin = null, ?int $userId = null): Shipment
     {
         return DB::transaction(function () use ($hub, $awbNumber, $bin, $userId) {
-            $shipment = Shipment::where('awb_number', trim($awbNumber))->firstOrFail();
+            $shipment = Shipment::where('company_id', $hub->company_id)->where('awb_number', trim($awbNumber))->lockForUpdate()->firstOrFail();
             $shipment->status = 'sorted';
             $shipment->save();
 
@@ -98,7 +103,10 @@ class HubProcessingService
             ]);
 
             $totalWeight = 0.0;
-            $shipments = Shipment::whereIn('id', $shipmentIds)->get();
+            $shipments = Shipment::where('company_id', $originHub->company_id)->whereIn('id', $shipmentIds)->lockForUpdate()->get();
+            abort_unless($shipments->count() === count($shipmentIds), 422);
+            abort_if($shipments->contains(fn (Shipment $shipment) => $shipment->current_hub_id !== $originHubId
+                || ! in_array($shipment->status, ['booked', 'picked_up', 'received_at_hub', 'sorted'], true)), 409);
 
             foreach ($shipments as $shipment) {
                 $totalWeight += (float) $shipment->chargeable_weight;

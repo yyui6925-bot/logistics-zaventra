@@ -14,6 +14,8 @@ class Customer extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['api_key', 'api_secret'];
+
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);

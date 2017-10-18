@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In - thrumble.logistics</title>
+    <title>Sign In - {{ config('app.name') }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -14,7 +14,7 @@
             <div class="inline-flex h-12 w-12 rounded-xl bg-blue-600 items-center justify-center text-white font-bold text-2xl shadow-lg mb-3">
                 ▲
             </div>
-            <h1 class="text-2xl font-bold text-white tracking-tight">thrumble.logistics</h1>
+            <h1 class="text-2xl font-bold text-white tracking-tight">{{ config('app.name') }}</h1>
             <p class="text-sm text-slate-400 mt-1">Enterprise Courier & Supply Chain Management</p>
         </div>
 
@@ -31,12 +31,12 @@
                 @csrf
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Email Address</label>
-                    <input type="email" name="email" value="{{ old('email', 'admin@thrumble.logistics') }}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                    <input type="email" name="email" autocomplete="username" value="{{ old('email') }}" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1">Password</label>
-                    <input type="password" name="password" value="password" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+                    <input type="password" name="password" autocomplete="current-password" required class="w-full px-3.5 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
                 </div>
 
                 <div class="flex items-center justify-between text-xs text-slate-400">
@@ -52,27 +52,7 @@
                 </button>
             </form>
 
-            <!-- Quick Demo Logins -->
-            <div class="mt-8 pt-6 border-t border-slate-700">
-                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3 text-center">Instant 1-Click Role Testing</div>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                    <a href="{{ route('quick.login', 'admin') }}" class="p-2 rounded bg-slate-900 hover:bg-slate-700 text-slate-300 text-center font-medium border border-slate-750 transition flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-blue-500"></span> Admin
-                    </a>
-                    <a href="{{ route('quick.login', 'operations') }}" class="p-2 rounded bg-slate-900 hover:bg-slate-700 text-slate-300 text-center font-medium border border-slate-750 transition flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-purple-500"></span> Ops Manager
-                    </a>
-                    <a href="{{ route('quick.login', 'rider') }}" class="p-2 rounded bg-slate-900 hover:bg-slate-700 text-slate-300 text-center font-medium border border-slate-750 transition flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Delivery Rider
-                    </a>
-                    <a href="{{ route('quick.login', 'accountant') }}" class="p-2 rounded bg-slate-900 hover:bg-slate-700 text-slate-300 text-center font-medium border border-slate-750 transition flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-amber-500"></span> Accountant
-                    </a>
-                    <a href="{{ route('quick.login', 'merchant') }}" class="col-span-2 p-2 rounded bg-slate-900 hover:bg-slate-700 text-slate-300 text-center font-medium border border-slate-750 transition flex items-center justify-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span> E-Commerce Merchant Portal (FabIndia)
-                    </a>
-                </div>
-            </div>
+
         </div>
 
         <div class="text-center mt-6 text-xs text-slate-500 space-y-2">

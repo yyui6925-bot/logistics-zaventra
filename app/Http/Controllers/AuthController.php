@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -21,8 +20,10 @@ class AuthController extends Controller
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
-            'password' => ['required'],
+            'password' => ['required', 'string', 'max:255'],
         ]);
+
+        $credentials['status'] = 'active';
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
@@ -41,32 +42,6 @@ class AuthController extends Controller
         return back()->withErrors([
             'email' => 'The provided credentials do not match our records.',
         ])->onlyInput('email');
-    }
-
-    public function quickLogin($role)
-    {
-        $email = match ($role) {
-            'admin' => 'admin@thrumble.logistics',
-            'operations' => 'operations@thrumble.logistics',
-            'rider' => 'rider1@thrumble.logistics',
-            'accountant' => 'finance@thrumble.logistics',
-            'merchant' => 'merchant@fashionnova.demo',
-            default => 'admin@thrumble.logistics',
-        };
-
-        $user = User::where('email', $email)->first();
-        if ($user) {
-            Auth::login($user);
-            if ($user->isDeliveryAgent()) {
-                return redirect()->route('agent.portal');
-            }
-            if ($user->isCustomer()) {
-                return redirect()->route('merchant.portal');
-            }
-            return redirect()->route('dashboard');
-        }
-
-        return redirect()->route('login');
     }
 
     public function logout(Request $request)

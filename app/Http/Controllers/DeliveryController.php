@@ -19,7 +19,7 @@ class DeliveryController extends Controller
 
     public function index()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $runs = DeliveryRun::where('company_id', $companyId)
             ->with(['deliveryAgent', 'branch', 'shipments'])
@@ -31,10 +31,11 @@ class DeliveryController extends Controller
 
     public function create()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $agents = User::where('company_id', $companyId)
-            ->whereIn('role', ['delivery_agent', 'operations'])
+            ->where('role', 'delivery_agent')
+            ->when(! auth()->user()->isAdmin(), fn ($query) => $query->where('branch_id', auth()->user()->branch_id))
             ->get();
 
         $branches = Branch::where('company_id', $companyId)->get();
@@ -48,7 +49,7 @@ class DeliveryController extends Controller
 
     public function store(Request $request)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
             'delivery_agent_id' => 'required|exists:users,id',
@@ -72,7 +73,7 @@ class DeliveryController extends Controller
 
     public function show($id)
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $run = DeliveryRun::where('company_id', $companyId)
             ->with(['deliveryAgent', 'branch', 'shipments'])
@@ -114,8 +115,8 @@ class DeliveryController extends Controller
             'shipment_id' => 'required|exists:shipments,id',
             'recipient_name' => 'required|string|max:255',
             'recipient_relation' => 'required|string|max:50',
-            'otp_code' => 'nullable|string|max:6',
-            'signature_data' => 'nullable|string',
+            'otp_code' => 'required|digits:6',
+            'signature_data' => ['nullable', 'string', 'max:262144', 'regex:/\Adata:image\/png;base64,[A-Za-z0-9+\/=]+\z/'],
             'payment_method' => 'nullable|string|in:cash,upi,card',
         ]);
 

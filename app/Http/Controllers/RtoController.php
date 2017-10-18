@@ -14,7 +14,7 @@ class RtoController extends Controller
 
     public function index()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $rtoRecords = RtoRecord::where('company_id', $companyId)
             ->with(['originalShipment' => fn ($q) => $q->with('customer')])

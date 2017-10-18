@@ -40,10 +40,9 @@ class NotificationService
     public function sendOutForDeliveryNotification(Shipment $shipment): void
     {
         $content = sprintf(
-            'Dear %s, your shipment %s is out for delivery today. Your Delivery Verification PIN is %s.',
+            'Dear %s, your shipment %s is out for delivery today. Have your delivery code ready.',
             $shipment->receiver_name,
-            $shipment->awb_number,
-            $shipment->delivery_otp
+            $shipment->awb_number
         );
 
         if ($shipment->isCod()) {
@@ -80,11 +79,10 @@ class NotificationService
                 'recipient' => $recipient,
                 'subject' => $subject,
                 'content' => $content,
-                'status' => 'sent',
+                'status' => 'queued',
             ]);
-            Log::info("Notification sent [$channel to $recipient]: $content");
-        } catch (\Throwable $e) {
-            Log::error("Failed to log notification: " . $e->getMessage());
+        } catch (\Throwable) {
+            Log::error("Failed to write shipment notification log.");
         }
     }
 }

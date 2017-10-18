@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>thrumble.logistics - Enterprise Courier & Supply Chain Solutions</title>
+    <title>{{ config('app.name') }} - Enterprise Courier & Supply Chain Solutions</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -16,7 +16,7 @@
             <div class="flex items-center gap-3">
                 <div class="h-9 w-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow">▲</div>
                 <div>
-                    <span class="font-extrabold text-slate-900 tracking-tight text-lg">thrumble.logistics</span>
+                    <span class="font-extrabold text-slate-900 tracking-tight text-lg">{{ config('app.name') }}</span>
                     <span class="hidden sm:inline-block ml-2 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700">Enterprise ERP</span>
                 </div>
             </div>
@@ -71,26 +71,6 @@
     </section>
 
     <!-- Key Metrics Stats Strip -->
-    <section class="bg-white border-y border-slate-200 py-8 px-6">
-        <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div>
-                <div class="text-3xl font-black text-blue-600">{{ $stats['total_shipments'] ?? '2,500+' }}</div>
-                <div class="text-xs text-slate-500 font-semibold mt-1">Consignments Handled</div>
-            </div>
-            <div>
-                <div class="text-3xl font-black text-emerald-600">{{ $stats['on_time_rate'] ?? '99.4%' }}</div>
-                <div class="text-xs text-slate-500 font-semibold mt-1">On-Time SLA Delivery</div>
-            </div>
-            <div>
-                <div class="text-3xl font-black text-slate-900">{{ $stats['cities_covered'] ?? '250+' }}</div>
-                <div class="text-xs text-slate-500 font-semibold mt-1">Distribution Hubs & Pockets</div>
-            </div>
-            <div>
-                <div class="text-3xl font-black text-indigo-600">100%</div>
-                <div class="text-xs text-slate-500 font-semibold mt-1">COD Reconciliation Accuracy</div>
-            </div>
-        </div>
-    </section>
 
     <!-- Core ERP Capabilities Section -->
     <section id="services" class="py-16 px-6 max-w-6xl mx-auto space-y-12">
@@ -170,40 +150,15 @@
     </section>
 
     <!-- 1-Click Role Testing CTA Strip -->
-    <section class="bg-slate-900 text-white py-12 px-6">
-        <div class="max-w-4xl mx-auto text-center space-y-6">
-            <h3 class="text-2xl font-bold">Evaluate Live Logistics System Roles</h3>
-            <p class="text-xs text-slate-400">Click below to immediately log in with any operational role in 1 click without needing to type passwords:</p>
-
-            <div class="flex flex-wrap justify-center gap-2 text-xs">
-                <a href="{{ route('quick.login', 'admin') }}" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition">
-                    Administrator
-                </a>
-                <a href="{{ route('quick.login', 'operations') }}" class="px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-semibold transition">
-                    Operations Hub Manager
-                </a>
-                <a href="{{ route('quick.login', 'rider') }}" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
-                    Delivery Rider / Agent (Mobile)
-                </a>
-                <a href="{{ route('quick.login', 'accountant') }}" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-semibold transition">
-                    Finance & Accounts
-                </a>
-                <a href="{{ route('quick.login', 'merchant') }}" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
-                    Merchant Portal (FashionNova)
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
+<!-- Footer -->
     <footer class="bg-slate-950 text-slate-400 py-10 px-6 border-t border-slate-800 text-xs">
         <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
             <div>
-                <strong class="text-white text-sm">thrumble.logistics</strong>
+                <strong class="text-white text-sm">{{ config('app.name') }}</strong>
                 <p class="text-slate-500 mt-1">Enterprise Courier & Supply Chain Management ERP Platform</p>
             </div>
             <div class="text-slate-500 space-y-1 sm:text-right">
-                <div>© {{ date('Y') }} thrumble.logistics. All rights reserved.</div>
+                <div>© {{ date('Y') }} {{ config('app.name') }}. All rights reserved.</div>
                 <div>
                     Developed by <a href="https://www.attrixtech.com" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white underline">Attrix Technologies</a>
                     <span class="mx-1.5">•</span>

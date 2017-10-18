@@ -40,13 +40,14 @@ class DeliveryProofService
             $agentId,
             $codPaymentMethod
         ) {
-            // Verify OTP if required and entered
-            if ($enteredOtp) {
-                if ($shipment->delivery_otp && trim($enteredOtp) !== trim($shipment->delivery_otp)) {
-                    throw new InvalidArgumentException('Invalid delivery OTP entered.');
-                }
-                $shipment->otp_verified_at = now();
+            $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
+            if ($shipment->status !== 'out_for_delivery') {
+                throw new InvalidArgumentException('This shipment is not out for delivery.');
             }
+            if (! $enteredOtp || ! $shipment->delivery_otp || ! hash_equals($shipment->delivery_otp, $enteredOtp)) {
+                throw new InvalidArgumentException('Invalid delivery OTP entered.');
+            }
+            $shipment->otp_verified_at = now();
 
             // Update shipment
             $shipment->recipient_name = $recipientName;
@@ -65,7 +66,7 @@ class DeliveryProofService
                 'recipient_relation' => $recipientRelation,
                 'signature_data' => $signatureData,
                 'pod_photo' => $photoPath,
-                'otp_code' => $enteredOtp,
+                'otp_code' => null,
                 'delivered_at' => now(),
             ]);
 
@@ -110,7 +111,7 @@ class DeliveryProofService
             );
 
             return $proof;
-        });
+        }, 5);
     }
 
     /**
@@ -123,6 +124,8 @@ class DeliveryProofService
         ?int $agentId = null
     ): DeliveryAttempt {
         return DB::transaction(function () use ($shipment, $reasonCode, $remarks, $agentId) {
+            $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
+            abort_if(($agentId && $shipment->delivery_agent_id && $shipment->status !== 'out_for_delivery') || in_array($shipment->status, ['delivered', 'cancelled', 'rto_initiated', 'rto_in_transit', 'rto_delivered'], true), 409);
             $shipment->attempt_count += 1;
             $shipment->failed_reason = $reasonCode;
             $shipment->status = 'failed_attempt';
@@ -183,7 +186,7 @@ class DeliveryProofService
             }
 
             return $attempt;
-        });
+        }, 5);
     }
 }
 

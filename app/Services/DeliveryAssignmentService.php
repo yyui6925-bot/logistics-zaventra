@@ -19,7 +19,8 @@ class DeliveryAssignmentService
     public function createRunSheet(int $companyId, int $agentId, array $shipmentIds, ?int $branchId = null, ?string $notes = null): DeliveryRun
     {
         return DB::transaction(function () use ($companyId, $agentId, $shipmentIds, $branchId, $notes) {
-            $agent = User::findOrFail($agentId);
+            $agent = User::where('company_id', $companyId)->where('role', 'delivery_agent')->where('status', 'active')->findOrFail($agentId);
+            abort_if($branchId && $agent->branch_id !== $branchId, 422, 'Select an agent from the run branch.');
             $runNumber = 'DRS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
 
             $run = DeliveryRun::create([
@@ -32,7 +33,9 @@ class DeliveryAssignmentService
                 'notes' => $notes,
             ]);
 
-            $shipments = Shipment::whereIn('id', $shipmentIds)->get();
+            $shipments = Shipment::where('company_id', $companyId)->whereIn('id', $shipmentIds)->lockForUpdate()->get();
+            abort_unless($shipments->count() === count($shipmentIds), 422);
+            abort_if($shipments->contains(fn (Shipment $shipment) => ! in_array($shipment->status, ['received_at_hub', 'sorted', 'booked', 'picked_up', 'failed_attempt'], true)), 409);
             $totalCod = 0.0;
             $count = 0;
 
@@ -65,7 +68,7 @@ class DeliveryAssignmentService
             $run->save();
 
             return $run;
-        });
+        }, 5);
     }
 }
 

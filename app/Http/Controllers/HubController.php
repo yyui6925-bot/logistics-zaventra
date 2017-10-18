@@ -17,7 +17,7 @@ class HubController extends Controller
 
     public function index()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $hubs = Hub::where('company_id', $companyId)->withCount(['inboundManifests', 'outboundManifests'])->get();
         $recentScans = HubScan::with(['hub', 'shipment', 'scannedByUser'])->latest()->take(10)->get();
@@ -28,8 +28,9 @@ class HubController extends Controller
 
     public function inbound()
     {
-        $companyId = auth()->user()->company_id ?? 1;
-        $hubs = Hub::where('company_id', $companyId)->get();
+        $companyId = auth()->user()->company_id;
+        $hubs = Hub::where('company_id', $companyId)
+            ->when(! auth()->user()->isAdmin(), fn ($query) => $query->where('branch_id', auth()->user()->branch_id))->get();
         $recentScans = HubScan::where('scan_type', 'inbound')->with(['hub', 'shipment'])->latest()->take(15)->get();
 
         return view('hubs.inbound', compact('hubs', 'recentScans'));
@@ -47,14 +48,14 @@ class HubController extends Controller
         try {
             $shipment = $this->hubService->inboundScan($hub, $validated['awb_number'], auth()->id());
             return back()->with('success', "AWB {$shipment->awb_number} scanned successfully into {$hub->name}!");
-        } catch (\Throwable $e) {
-            return back()->with('error', "Inbound scan failed: " . $e->getMessage());
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            return back()->with('error', 'No accessible shipment matches this AWB.');
         }
     }
 
     public function sorting()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
         $hubs = Hub::where('company_id', $companyId)->get();
 
         // Shipments eligible for bagging/sorting
@@ -84,7 +85,7 @@ class HubController extends Controller
             originHubId: $validated['origin_hub_id'],
             destHubId: $validated['destination_hub_id'],
             shipmentIds: $validated['shipment_ids'],
-            sealNumber: $validated['seal_number'],
+            sealNumber: $validated['seal_number'] ?? null,
             userId: auth()->id()
         );
 

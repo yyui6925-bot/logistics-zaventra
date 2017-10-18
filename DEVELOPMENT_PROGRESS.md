@@ -1,0 +1,94 @@
+# Development progress
+
+## Phase 1
+
+- Completed implementation of authenticated route permissions, company and branch isolation, merchant ownership, rider assignment checks, sign-in throttling, and the removal of passwordless demo login.
+- Completed implementation of retry-safe booking, AWB collision avoidance, origin branch and destination hub selection, and guarded custody and delivery transitions.
+- Updated the four affected Symfony packages. Restored clean Composer platform checks and confirmed zero matches against the retrieved Packagist advisories.
+- Added fictional local demo data, Zaventra naming, and private local setup steps. Retained supplied upstream credits.
+- OTP verification is enforced. A secure client-approved handoff for delivery PINs is pending before a live rider rollout. The local notification service records queued activity.
+- Access currently gives finance users company-wide billing and COD access. Branch operators work within their assigned branch, with scoped access to parcels in branch custody. Confirm these permissions before rollout.
+- Browser smoke and automated checks are recorded below.
+
+## Pending development
+
+1. Dedicated POS checkout and persisted payments, tender methods, receipts, refunds, cashier close, and configurable ETA.
+2. Branch and staff administration, auditable scan-out and scan-in, and reconciled inter-branch transfers and stock views.
+3. Sales, purchase receiving, basic ledger posting, and daily and monthly reports.
+4. Validate on the intended multi-user database and with the pilot scanner and thermal printer.
+
+## Client confirmation
+
+- Currency, taxes and invoice numbering, service regions and tariff slabs, ETA cut-offs and holidays.
+- Tender types, cashier closing and refunds, COD cash deposit and merchant settlement policy.
+- Branch access, transfer discrepancies, supplier approval, and purchasing workflow.
+- Verify the upstream source identifier and original MIT copyright and permission notice before commercial distribution.
+
+## Verification
+
+- PHPUnit passed all 16 tests with 106 assertions.
+- Chrome verified password login, branch and finance access restrictions, live quoting, booking, Code 128 label, printable waybill, inbound scan, public tracking, manifest dispatch by Northport, and receipt by Southwick.
+- Both a fresh SQLite database and an upgraded copy of the original SQLite demo completed migration. Frontend build, Blade template compilation, and Composer platform checks passed.
+- No matching PHP advisories remained in the retrieved Packagist advisory data.
+
+## Phase 1 files
+
+
+
+- [.env.example](.env.example)
+- [.gitignore](.gitignore)
+- [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md)
+- [PROJECT_DOCUMENTATION.md](PROJECT_DOCUMENTATION.md)
+- [README.md](README.md)
+- [app/Http/Controllers/Api/ShipmentApiController.php](app/Http/Controllers/Api/ShipmentApiController.php)
+- [app/Http/Controllers/AuthController.php](app/Http/Controllers/AuthController.php)
+- [app/Http/Controllers/BillingController.php](app/Http/Controllers/BillingController.php)
+- [app/Http/Controllers/CodController.php](app/Http/Controllers/CodController.php)
+- [app/Http/Controllers/CustomerController.php](app/Http/Controllers/CustomerController.php)
+- [app/Http/Controllers/DashboardController.php](app/Http/Controllers/DashboardController.php)
+- [app/Http/Controllers/DeliveryController.php](app/Http/Controllers/DeliveryController.php)
+- [app/Http/Controllers/HubController.php](app/Http/Controllers/HubController.php)
+- [app/Http/Controllers/ManifestController.php](app/Http/Controllers/ManifestController.php)
+- [app/Http/Controllers/MerchantPortalController.php](app/Http/Controllers/MerchantPortalController.php)
+- [app/Http/Controllers/PickupController.php](app/Http/Controllers/PickupController.php)
+- [app/Http/Controllers/PublicWebsiteController.php](app/Http/Controllers/PublicWebsiteController.php)
+- [app/Http/Controllers/RtoController.php](app/Http/Controllers/RtoController.php)
+- [app/Http/Controllers/ShipmentController.php](app/Http/Controllers/ShipmentController.php)
+- [app/Http/Controllers/TrackingController.php](app/Http/Controllers/TrackingController.php)
+- [app/Http/Middleware/AuthorizeWorkspace.php](app/Http/Middleware/AuthorizeWorkspace.php)
+- [app/Models/Customer.php](app/Models/Customer.php)
+- [app/Models/Shipment.php](app/Models/Shipment.php)
+- [app/Services/AwbGeneratorService.php](app/Services/AwbGeneratorService.php)
+- [app/Services/CodSettlementService.php](app/Services/CodSettlementService.php)
+- [app/Services/DeliveryAssignmentService.php](app/Services/DeliveryAssignmentService.php)
+- [app/Services/DeliveryProofService.php](app/Services/DeliveryProofService.php)
+- [app/Services/HubProcessingService.php](app/Services/HubProcessingService.php)
+- [app/Services/InvoiceGenerationService.php](app/Services/InvoiceGenerationService.php)
+- [app/Services/ManifestService.php](app/Services/ManifestService.php)
+- [app/Services/NotificationService.php](app/Services/NotificationService.php)
+- [app/Services/RateCalculationService.php](app/Services/RateCalculationService.php)
+- [app/Services/ShipmentBookingService.php](app/Services/ShipmentBookingService.php)
+- [app/Services/ShipmentTrackingService.php](app/Services/ShipmentTrackingService.php)
+- [composer.lock](composer.lock)
+- [config/app.php](config/app.php)
+- [database/migrations/2026_11_16_053059_stabilize_booking_and_pickup_scope.php](database/migrations/2026_11_16_053059_stabilize_booking_and_pickup_scope.php)
+- [database/migrations/2026_11_16_053060_revoke_legacy_demo_credentials.php](database/migrations/2026_11_16_053060_revoke_legacy_demo_credentials.php)
+- [database/seeders/DatabaseSeeder.php](database/seeders/DatabaseSeeder.php)
+- [database/seeders/LocalDemoSeeder.php](database/seeders/LocalDemoSeeder.php)
+- [resources/views/auth/login.blade.php](resources/views/auth/login.blade.php)
+- [resources/views/billing/invoice_detail.blade.php](resources/views/billing/invoice_detail.blade.php)
+- [resources/views/customers/show.blade.php](resources/views/customers/show.blade.php)
+- [resources/views/dashboard/index.blade.php](resources/views/dashboard/index.blade.php)
+- [resources/views/delivery/agent_portal.blade.php](resources/views/delivery/agent_portal.blade.php)
+- [resources/views/hubs/inbound.blade.php](resources/views/hubs/inbound.blade.php)
+- [resources/views/labels/thermal.blade.php](resources/views/labels/thermal.blade.php)
+- [resources/views/layouts/app.blade.php](resources/views/layouts/app.blade.php)
+- [resources/views/portal/index.blade.php](resources/views/portal/index.blade.php)
+- [resources/views/shipments/create.blade.php](resources/views/shipments/create.blade.php)
+- [resources/views/shipments/show.blade.php](resources/views/shipments/show.blade.php)
+- [resources/views/tracking/public.blade.php](resources/views/tracking/public.blade.php)
+- [resources/views/welcome.blade.php](resources/views/welcome.blade.php)
+- [routes/api.php](routes/api.php)
+- [routes/web.php](routes/web.php)
+- [tests/Feature/ShipmentWorkflowTest.php](tests/Feature/ShipmentWorkflowTest.php)
+- [tests/Feature/WorkspaceSecurityTest.php](tests/Feature/WorkspaceSecurityTest.php)

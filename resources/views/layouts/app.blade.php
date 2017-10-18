@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Operations Portal') - thrumble.logistics</title>
+    <title>@yield('title', 'Operations Portal') - {{ config('app.name') }}</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -79,7 +79,7 @@
                         ▲
                     </div>
                     <div>
-                        <h1 class="text-white font-bold tracking-tight text-base leading-none">thrumble.logistics</h1>
+                        <h1 class="text-white font-bold tracking-tight text-base leading-none">{{ config('app.name') }}</h1>
                         <span class="text-xs text-blue-400 font-medium">Logistics & Supply Chain</span>
                     </div>
                 </div>
@@ -127,10 +127,6 @@
                     <span>My Shipments</span>
                 </a>
 
-                <a href="{{ route('cod.settlements') }}" @click="mobileMenuOpen = false" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('cod.settlements') ? 'bg-indigo-600 text-white shadow' : 'hover:bg-slate-800 hover:text-white' }}">
-                    <i data-lucide="banknote" class="w-4 h-4"></i>
-                    <span>COD Remittances</span>
-                </a>
 
                 <a href="{{ route('billing.invoices') }}" @click="mobileMenuOpen = false" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('billing.*') ? 'bg-indigo-600 text-white shadow' : 'hover:bg-slate-800 hover:text-white' }}">
                     <i data-lucide="receipt" class="w-4 h-4"></i>
@@ -233,15 +229,7 @@
                     <span>Customers & Merchants</span>
                 </a>
 
-                <a href="{{ route('agent.portal') }}" @click="mobileMenuOpen = false" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('agent.portal') ? 'bg-emerald-600 text-white shadow' : 'text-emerald-400 hover:bg-slate-800 hover:text-emerald-300' }}">
-                    <i data-lucide="smartphone" class="w-4 h-4"></i>
-                    <span>Rider App Preview</span>
-                </a>
 
-                <a href="{{ route('merchant.portal') }}" @click="mobileMenuOpen = false" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('merchant.portal') ? 'bg-indigo-600 text-white shadow' : 'text-indigo-400 hover:bg-slate-800 hover:text-indigo-300' }}">
-                    <i data-lucide="store" class="w-4 h-4"></i>
-                    <span>Merchant Portal Preview</span>
-                </a>
                 @endif
             </div>
 
@@ -292,7 +280,7 @@
                 </div>
 
                 <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0 ml-2">
-                    @if(! $isRider)
+                    @if($isAdmin || $isOps || $isCustomer)
                     <a href="{{ route('shipments.create') }}" class="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
                         <span class="hidden sm:inline">Book Shipment</span>

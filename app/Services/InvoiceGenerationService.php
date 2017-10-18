@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -16,13 +17,16 @@ class InvoiceGenerationService
     public function generateForCustomer(Customer $customer, array $shipmentIds = []): ?Invoice
     {
         return DB::transaction(function () use ($customer, $shipmentIds) {
-            $query = Shipment::where('customer_id', $customer->id)
-                ->where('payment_type', '!=', 'prepaid') // e.g. corporate_credit or to_pay
+            Company::lockForUpdate()->findOrFail($customer->company_id);
+
+            $query = Shipment::where('customer_id', $customer->id)->where('company_id', $customer->company_id)
+                ->whereIn('payment_type', ['corporate_credit', 'to_pay'])
+                ->where('status', '!=', 'cancelled')
                 ->whereNotExists(function ($q) {
                     $q->select(DB::raw(1))
                         ->from('invoice_items')
                         ->whereColumn('invoice_items.shipment_id', 'shipments.id');
-                });
+                }, 5);
 
             if (! empty($shipmentIds)) {
                 $query->whereIn('id', $shipmentIds);
@@ -40,7 +44,7 @@ class InvoiceGenerationService
             $itemsData = [];
 
             foreach ($shipments as $shipment) {
-                $base = (float) $shipment->base_freight + (float) $shipment->fuel_surcharge + (float) $shipment->handling_fee + (float) $shipment->cod_fee;
+                $base = (float) $shipment->base_freight + (float) $shipment->fuel_surcharge + (float) $shipment->handling_fee + (float) $shipment->cod_fee + (float) $shipment->insurance_fee;
                 $tax = (float) $shipment->gst_tax;
                 $tot = (float) $shipment->total_freight;
 
@@ -52,7 +56,7 @@ class InvoiceGenerationService
                     'description' => "Freight Charges for AWB {$shipment->awb_number} ({$shipment->sender_city} -> {$shipment->receiver_city})",
                     'quantity' => 1,
                     'unit_price' => $base,
-                    'tax_percent' => 18.00,
+                    'tax_percent' => $base > 0 ? round($tax * 100 / $base, 2) : 0,
                     'tax_amount' => $tax,
                     'total_amount' => $tot,
                 ];
@@ -77,7 +81,7 @@ class InvoiceGenerationService
             }
 
             return $invoice;
-        });
+        }, 5);
     }
 }
 

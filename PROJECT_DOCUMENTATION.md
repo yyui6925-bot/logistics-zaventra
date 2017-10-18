@@ -1,27 +1,10 @@
-# thrumble.logistics - Commercial Courier & Supply Chain Management System
+# Courier operations reference
 
-## System Overview
-thrumble.logistics is a production-grade, enterprise-ready Courier and Logistics Management System built on Laravel 12, PHP 8.4, and MySQL 8. The application is completely functional with database integrity, normalized schemas, business logic services, role-based workflows, and automated test coverage.
+This document describes the supplied logistics workflows. For the Zaventra setup, current verification, and pending features, see [README](README.md) and [Development progress](DEVELOPMENT_PROGRESS.md).
 
-- **Local Server URL**: [http://127.0.0.1:8001](http://127.0.0.1:8001)
-- **Database**: `courier_erp` (MySQL 8 on `127.0.0.1:3306`)
-- **Developed by**: [Attrix Technologies](https://www.attrixtech.com)
-- **Marketing by**: [Infusionn Pvt. Ltd.](https://www.infusionn.in)
+## 1. Local accounts
 
----
-
-## 1. Quick Access & Pre-Configured Demo Accounts
-The system features instant 1-click login buttons on `/login` or you can use the credentials below:
-
-| Role | Email | Password | Primary Interface |
-|---|---|---|---|
-| **System Administrator** | `admin@thrumble.logistics` | `password` | Master Operations Dashboard |
-| **Operations Hub Manager** | `operations@thrumble.logistics` | `password` | Hub Inbound & Sorting Station |
-| **Delivery Rider (Field Agent)** | `rider1@thrumble.logistics` | `password` | Mobile Rider App (`/agent/deliveries`) |
-| **Finance & Accounts** | `finance@thrumble.logistics` | `password` | Invoicing, COD & General Ledger |
-| **Merchant (FabIndia)** | `merchant@fashionnova.demo` | `password` | E-Commerce Merchant Portal (`/portal`) |
-
----
+Run the local demo seeder with the password you set in PowerShell. Access depends on the signed-in user's company, role, branch, and shipment assignment.
 
 ## 2. Key Modules & Operational Features
 
@@ -61,14 +44,14 @@ The system features instant 1-click login buttons on `/login` or you can use the
 ### G. Public Tracking & Merchant REST API
 - **Public Tracking Widget**: Live tracking stepper without login (`/track/{awb}`).
 - **REST API Endpoints**:
-  - `POST /api/v1/shipments/book`: Book consignments programmatically.
+  - `POST /api/v1/shipments/book`: Book consignments with an active merchant API key and an idempotency key or booking reference.
   - `GET /api/v1/shipments/track/{awb}`: Real-time JSON milestone events.
-  - `POST /api/v1/rates/calculate`: Instant quotation engine.
+  - `POST /api/v1/rates/calculate`: Calculate a quote for the authenticated merchant.
 
 ---
 
 ## 3. Automated Test Suite
-All 10 unit and feature tests pass with 44 assertions:
+Run the current automated suite:
 ```bash
 php artisan test --testdox
 ```

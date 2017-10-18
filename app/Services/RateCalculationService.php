@@ -52,7 +52,7 @@ class RateCalculationService
         // Find customer's custom rate card or company default rate card
         $rateCard = null;
         if ($customer && $customer->rate_card_id) {
-            $rateCard = RateCard::find($customer->rate_card_id);
+            $rateCard = RateCard::where('company_id', $companyId)->find($customer->rate_card_id);
         }
 
         if (! $rateCard) {

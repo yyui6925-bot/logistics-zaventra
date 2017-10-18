@@ -26,6 +26,7 @@
 
     <form action="{{ route('shipments.store') }}" method="POST" id="bookingForm">
         @csrf
+        <input type="hidden" name="booking_token" value="{{ old('booking_token', (string) \Illuminate\Support\Str::uuid()) }}">
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- Left 2 Cols: Form Sections -->
@@ -267,30 +268,24 @@
     function shipmentBooking() {
         return {
             customerId: '',
-            senderName: 'thrumble.logistics Mumbai Central Hub',
-            senderPhone: '+91 22 2650 1000',
-            senderAddress: 'Plot C-59, G Block, BKC',
-            senderCity: 'Mumbai',
-            senderPin: '400051',
-            receiverPin: '110001',
+            senderName: @js(old('sender_name', '')),
+            senderPhone: @js(old('sender_phone', '')),
+            senderAddress: @js(old('sender_address', '')),
+            senderCity: @js(old('sender_city', '')),
+            senderPin: @js(old('sender_postal_code', '')),
+            receiverPin: @js(old('receiver_postal_code', '')),
             actualWeight: 1.0,
             length: 20,
             width: 15,
             height: 10,
             volumetricWeight: 0.6,
             chargeableWeight: 1.0,
-            declaredValue: 1500.0,
+            declaredValue: @js(old('declared_value', 0)),
             serviceType: 'standard',
             paymentType: 'prepaid',
             codAmount: 0.0,
-            quote: {
-                zone: 'LOCAL',
-                base_freight: '50.00',
-                fuel_surcharge: '2.50',
-                cod_fee: '0.00',
-                gst_tax: '9.45',
-                total_freight: '61.95'
-            },
+            quote: {},
+            quoteRequest: null,
             init() {
                 this.updateWeights();
                 this.recalculateRate();
@@ -316,12 +311,17 @@
                 this.recalculateRate();
             },
             recalculateRate() {
+                this.quoteRequest?.abort();
+                this.quote = {};
                 if (!this.senderPin || !this.receiverPin) return;
+                this.quoteRequest = new AbortController();
 
                 fetch("{{ route('shipments.calculate_rate') }}", {
                     method: 'POST',
+                    signal: this.quoteRequest.signal,
                     headers: {
                         'Content-Type': 'application/json',
+                        'Accept': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
                     },
                     body: JSON.stringify({
@@ -335,11 +335,11 @@
                         customer_id: this.customerId
                     })
                 })
-                .then(res => res.json())
+                .then(res => res.ok ? res.json() : {})
                 .then(data => {
                     this.quote = data;
                 })
-                .catch(err => console.error('Quote error:', err));
+                .catch(err => { if (err.name !== 'AbortError') this.quote = {}; });
             }
         }
     }

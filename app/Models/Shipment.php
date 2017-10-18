@@ -15,6 +15,8 @@ class Shipment extends Model
 
     protected $guarded = ['id'];
 
+    protected $hidden = ['delivery_otp', 'booking_key', 'booking_request_hash', 'pod_signature'];
+
     protected $casts = [
         'actual_weight' => 'decimal:2',
         'volumetric_weight' => 'decimal:2',

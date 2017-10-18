@@ -18,7 +18,7 @@ class CodController extends Controller
 
     public function collections()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $collections = CodCollection::where('company_id', $companyId)
             ->with(['shipment', 'agent', 'verifiedBy'])
@@ -42,7 +42,7 @@ class CodController extends Controller
 
     public function settlements()
     {
-        $companyId = auth()->user()->company_id ?? 1;
+        $companyId = auth()->user()->company_id;
 
         $settlements = CodSettlement::where('company_id', $companyId)
             ->with(['customer', 'items'])

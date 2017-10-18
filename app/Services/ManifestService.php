@@ -44,7 +44,10 @@ class ManifestService
             $totalCount = 0;
 
             if (! empty($shipmentIds)) {
-                $shipments = Shipment::whereIn('id', $shipmentIds)->get();
+                $shipments = Shipment::where('company_id', $companyId)->whereIn('id', $shipmentIds)->lockForUpdate()->get();
+                abort_unless($shipments->count() === count($shipmentIds), 422);
+                abort_if($shipments->contains(fn (Shipment $shipment) => $shipment->current_hub_id !== $sourceHubId
+                    || ! in_array($shipment->status, ['received_at_hub', 'sorted', 'bagged', 'booked'], true)), 409);
                 foreach ($shipments as $shipment) {
                     $manifest->shipments()->attach($shipment->id, ['status' => 'loaded']);
                     $totalWeight += (float) $shipment->chargeable_weight;
@@ -57,7 +60,7 @@ class ManifestService
             $manifest->save();
 
             return $manifest;
-        });
+        }, 5);
     }
 
     /**
@@ -66,6 +69,8 @@ class ManifestService
     public function dispatch(Manifest $manifest, ?int $userId = null): Manifest
     {
         return DB::transaction(function () use ($manifest, $userId) {
+            $manifest = Manifest::lockForUpdate()->findOrFail($manifest->id);
+            abort_unless($manifest->status === 'draft', 409);
             $manifest->status = 'dispatched';
             $manifest->dispatched_at = now();
             $manifest->save();
@@ -73,7 +78,8 @@ class ManifestService
             $sourceHub = Hub::find($manifest->source_hub_id);
             $destHub = Hub::find($manifest->destination_hub_id);
 
-            foreach ($manifest->shipments as $shipment) {
+            foreach ($manifest->shipments()->withoutGlobalScope('workspace_access')->where('shipments.company_id', $manifest->company_id)->lockForUpdate()->get() as $shipment) {
+                abort_if($shipment->current_hub_id !== $manifest->source_hub_id || ! in_array($shipment->status, ['received_at_hub', 'sorted', 'bagged', 'booked'], true), 409);
                 $this->trackingService->updateStatus(
                     shipment: $shipment,
                     newStatus: 'in_transit',
@@ -85,7 +91,7 @@ class ManifestService
             }
 
             return $manifest;
-        });
+        }, 5);
     }
 
     /**
@@ -94,13 +100,16 @@ class ManifestService
     public function receive(Manifest $manifest, ?int $userId = null): Manifest
     {
         return DB::transaction(function () use ($manifest, $userId) {
+            $manifest = Manifest::lockForUpdate()->findOrFail($manifest->id);
+            abort_unless($manifest->status === 'dispatched', 409);
             $manifest->status = 'received';
             $manifest->received_at = now();
             $manifest->save();
 
             $destHub = Hub::find($manifest->destination_hub_id);
 
-            foreach ($manifest->shipments as $shipment) {
+            foreach ($manifest->shipments()->withoutGlobalScope('workspace_access')->where('shipments.company_id', $manifest->company_id)->get() as $shipment) {
+                abort_unless($shipment->status === 'in_transit', 409);
                 $shipment->current_hub_id = $destHub->id;
                 $shipment->save();
 
@@ -115,7 +124,7 @@ class ManifestService
             }
 
             return $manifest;
-        });
+        }, 5);
     }
 }
 

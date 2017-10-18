@@ -50,9 +50,9 @@
         <!-- Delivered & SLA -->
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
-                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Delivered (SLA: {{ $deliverySuccessRate }}%)</p>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Delivered (SLA: {{ $deliverySuccessRate === null ? 'N/A' : $deliverySuccessRate.'%' }})</p>
                 <h3 class="text-2xl font-extrabold text-emerald-600 mt-1">{{ number_format($deliveredCount) }}</h3>
-                <span class="text-xs text-emerald-600 font-medium">OTP & Signature verified</span>
+                <span class="text-xs text-emerald-600 font-medium">Recorded deliveries</span>
             </div>
             <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <i data-lucide="check-circle-2" class="w-6 h-6"></i>
@@ -62,7 +62,7 @@
         <!-- Total Revenue & COD -->
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
             <div>
-                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Freight Revenue</p>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Paid Freight</p>
                 <h3 class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($totalRevenue, 2) }}</h3>
                 <span class="text-xs text-amber-600 font-medium">COD Coll: ₹{{ number_format($totalCodCollected, 2) }}</span>
             </div>

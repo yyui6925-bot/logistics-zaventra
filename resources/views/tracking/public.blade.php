@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Public Consignment Tracking - thrumble.logistics</title>
+    <title>Public Consignment Tracking - {{ config('app.name') }}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
@@ -13,7 +13,7 @@
         <div class="max-w-5xl mx-auto flex items-center justify-between">
             <a href="{{ route('home') }}" class="flex items-center gap-2">
                 <div class="h-8 w-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-lg shadow">▲</div>
-                <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">thrumble.logistics</span>
+                <span class="font-extrabold text-slate-900 tracking-tight text-base sm:text-lg">{{ config('app.name') }}</span>
             </a>
 
             <div class="flex items-center gap-2 sm:gap-4 text-xs font-semibold">
@@ -28,7 +28,7 @@
         <!-- Search Bar -->
         <div class="text-center space-y-3">
             <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Live Consignment Tracking</h1>
-            <p class="text-sm text-slate-500">Enter your Air Waybill (AWB) or Merchant Order Reference Number</p>
+            <p class="text-sm text-slate-500">Enter your Air Waybill (AWB)</p>
 
             <form action="{{ route('tracking.public') }}" method="GET" class="max-w-lg mx-auto flex flex-col sm:flex-row gap-2 pt-2">
                 <div class="relative flex-1">
@@ -50,9 +50,6 @@
                 <div>
                     <span class="text-xs uppercase font-bold text-slate-400 tracking-wider">Air Waybill Number</span>
                     <h2 class="text-2xl font-mono font-extrabold text-blue-600 mt-0.5">{{ $shipment->awb_number }}</h2>
-                    @if($shipment->reference_number)
-                        <div class="text-xs text-slate-500 mt-0.5">Order Ref: <strong>{{ $shipment->reference_number }}</strong></div>
-                    @endif
                 </div>
 
                 <div class="text-right sm:text-right">
@@ -83,7 +80,7 @@
                     @foreach(['booked' => 0, 'picked_up' => 1, 'in_transit' => 5, 'out_for_delivery' => 6, 'delivered' => 7] as $st => $ord)
                     @php
                         $isPassed = $currentIdx >= $ord;
-                        $isCurrent = $shipment->status === $st || ($st === 'in_transit' && in_transit_status($shipment->status));
+                        $isCurrent = $shipment->status === $st || ($st === 'in_transit' && in_array($shipment->status, ['in_transit', 'received_at_hub', 'sorted', 'bagged', 'dispatched'], true));
                     @endphp
                     <div class="relative z-10 flex flex-col items-center">
                         <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition {{ $isPassed ? 'bg-blue-600 text-white shadow ring-4 ring-blue-50' : 'bg-slate-200 text-slate-500' }}">
@@ -106,13 +103,13 @@
                 <div>
                     <span class="text-slate-400 block uppercase font-bold text-[10px]">Origin</span>
                     <strong class="text-slate-800 text-sm">{{ $shipment->sender_city }}</strong>
-                    <div class="text-slate-500">{{ $shipment->sender_postal_code }}</div>
+                    
                 </div>
                 <div class="text-right">
                     <span class="text-slate-400 block uppercase font-bold text-[10px]">Destination</span>
                     <strong class="text-slate-800 text-sm">{{ $shipment->receiver_city }}</strong>
-                    <div class="text-slate-600 font-medium">{{ $shipment->receiver_name }}</div>
-                    <div class="text-slate-500">{{ $shipment->receiver_postal_code }}</div>
+                    
+                    
                 </div>
             </div>
 
@@ -127,12 +124,12 @@
 
                         <div class="text-xs">
                             <div class="flex items-center justify-between">
-                                <span class="font-bold text-slate-900 text-sm">{{ $ev->status_title }}</span>
+                                <span class="font-bold text-slate-900 text-sm">{{ ucwords(str_replace('_', ' ', $ev->status)) }}</span>
                                 <span class="text-slate-400 font-mono text-[11px]">{{ $ev->event_time->format('d M Y, h:i A') }}</span>
                             </div>
-                            <span class="text-slate-500 text-xs">{{ $ev->location }}</span>
+                            <span class="text-slate-500 text-xs"></span>
                             @if($ev->description)
-                                <p class="text-slate-600 mt-1 bg-slate-50 p-2 rounded border border-slate-100 text-xs">{{ $ev->description }}</p>
+                                <p class="text-slate-600 mt-1 bg-slate-50 p-2 rounded border border-slate-100 text-xs"></p>
                             @endif
                         </div>
                     </div>
@@ -151,7 +148,7 @@
 
     <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500 space-y-1.5">
-        <div>© {{ date('Y') }} thrumble.logistics. All rights reserved. • Support Hotline: +91 1800 200 8899</div>
+        <div>© {{ date('Y') }} {{ config('app.name') }}. All rights reserved. • Support Hotline: +91 1800 200 8899</div>
         <div>
             Developed by <a href="https://www.attrixtech.com" target="_blank" rel="noopener noreferrer" class="text-slate-700 hover:text-blue-600 underline">Attrix Technologies</a>
             <span class="mx-1.5">•</span>
@@ -162,8 +159,3 @@
     <script>lucide.createIcons();</script>
 </body>
 </html>
-@php
-function in_transit_status($status) {
-    return in_array($status, ['in_transit', 'received_at_hub', 'sorted', 'bagged', 'dispatched']);
-}
-@endphp

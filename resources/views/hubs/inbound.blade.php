@@ -7,7 +7,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-slate-900">Hub Inbound Scan Terminal</h1>
-            <p class="text-sm text-slate-500">Scan incoming consignments or linehaul bags arriving at this sorting facility</p>
+            <p class="text-sm text-slate-500">Scan incoming consignments arriving at this sorting facility</p>
         </div>
         <a href="{{ route('hubs.index') }}" class="text-sm text-slate-500 hover:text-slate-800 font-medium">← Back to Hubs</a>
     </div>
@@ -19,7 +19,7 @@
                 <span class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></span>
                 <span class="text-xs uppercase font-bold tracking-wider text-slate-300">Scanner Station Active</span>
             </div>
-            <span class="text-xs text-slate-400">USB / Bluetooth / Camera Barcode Scanner Ready</span>
+            <span class="text-xs text-slate-400">Keyboard-input barcode scanner</span>
         </div>
 
         <form action="{{ route('hubs.process_inbound') }}" method="POST" id="inboundForm" class="space-y-4">
@@ -36,7 +36,7 @@
                 </div>
 
                 <div class="sm:col-span-2">
-                    <label class="block text-xs font-semibold text-slate-400 mb-1">Scan AWB / Package Barcode *</label>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Scan AWB *</label>
                     <div class="relative">
                         <input type="text" name="awb_number" id="barcodeInput" autofocus placeholder="Scan or type AWB (e.g. TL100001) & press Enter..." required class="w-full bg-slate-800 border-2 border-blue-500 text-white font-mono text-lg rounded-lg pl-10 pr-24 py-2.5 focus:outline-none focus:ring-2 focus:ring-blue-400">
                         <i data-lucide="barcode" class="w-5 h-5 text-blue-400 absolute left-3 top-3.5"></i>

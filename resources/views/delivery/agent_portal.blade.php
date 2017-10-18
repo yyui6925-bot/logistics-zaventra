@@ -77,7 +77,7 @@
 
             <!-- Action Buttons -->
             <div class="grid grid-cols-2 gap-2 pt-2">
-                <button type="button" @click="openDeliverModal({{ $s->id }}, '{{ $s->awb_number }}', '{{ $s->receiver_name }}', {{ $s->isCod() ? 1 : 0 }}, '{{ $s->cod_amount }}', '{{ $s->delivery_otp }}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
+                <button type="button" @click="openDeliverModal({{ $s->id }}, '{{ $s->awb_number }}', @js($s->receiver_name), {{ $s->isCod() ? 1 : 0 }}, '{{ $s->cod_amount }}')" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow transition flex items-center justify-center gap-1.5">
                     <i data-lucide="check-circle" class="w-4 h-4"></i>
                     <span>Deliver (e-POD)</span>
                 </button>
@@ -129,8 +129,7 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Delivery PIN / OTP</label>
-                    <input type="text" name="otp_code" placeholder="6-digit PIN given to customer" class="w-full text-center tracking-widest font-mono text-lg font-bold bg-slate-50 border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-500">
-                    <div class="text-[10px] text-slate-400 mt-0.5">Demo OTP for this shipment is: <strong x-text="activeShipment.otp"></strong></div>
+                    <input type="text" name="otp_code" inputmode="numeric" required placeholder="6-digit PIN given to customer" class="w-full text-center tracking-widest font-mono text-lg font-bold bg-slate-50 border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-emerald-500">
                 </div>
 
                 <template x-if="activeShipment.isCod">
@@ -200,9 +199,9 @@
         return {
             showDeliverModal: false,
             showFailureModal: false,
-            activeShipment: { id: null, awb: '', recipient: '', isCod: false, codAmount: '0.00', otp: '' },
-            openDeliverModal(id, awb, recipient, isCod, codAmount, otp) {
-                this.activeShipment = { id, awb, recipient, isCod: !!isCod, codAmount, otp };
+            activeShipment: { id: null, awb: '', recipient: '', isCod: false, codAmount: '0.00' },
+            openDeliverModal(id, awb, recipient, isCod, codAmount) {
+                this.activeShipment = { id, awb, recipient, isCod: !!isCod, codAmount };
                 this.showDeliverModal = true;
             },
             openFailureModal(id, awb) {

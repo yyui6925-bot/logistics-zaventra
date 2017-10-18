@@ -2,14 +2,15 @@
 
 namespace App\Services;
 
+use App\Models\Branch;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Hub;
-use App\Models\PostalCode;
 use App\Models\Shipment;
 use App\Models\ShipmentPackage;
 use App\Models\ShipmentTrackingEvent;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ShipmentBookingService
 {
@@ -27,7 +28,25 @@ class ShipmentBookingService
     {
         return DB::transaction(function () use ($data, $userId) {
             $companyId = $data['company_id'];
+            Company::lockForUpdate()->findOrFail($companyId);
+            $bookingKey = $data['booking_key'] ?? null;
+            ksort($data);
+            $requestHash = $bookingKey ? hash('sha256', json_encode($data, JSON_THROW_ON_ERROR)) : null;
+
+            if ($bookingKey) {
+                $previous = Shipment::withTrashed()->where('company_id', $companyId)
+                    ->where('booking_key', $bookingKey)->first();
+                if ($previous) {
+                    abort_if($previous->trashed() || ! hash_equals($previous->booking_request_hash, $requestHash), 409, 'This booking key has already been used.');
+
+                    return $previous;
+                }
+            }
+
             $branchId = $data['branch_id'] ?? null;
+            if ($branchId && ! Branch::where('company_id', $companyId)->where('status', 'active')->whereKey($branchId)->exists()) {
+                throw ValidationException::withMessages(['branch_id' => 'Choose an active branch of this company.']);
+            }
 
             // Generate unique AWB
             $awb = $this->awbGenerator->generate($companyId);
@@ -40,7 +59,7 @@ class ShipmentBookingService
                     'width' => $data['width'] ?? 10,
                     'height' => $data['height'] ?? 10,
                     'description' => $data['content_description'] ?? 'Standard Parcel',
-                ]
+                ],
             ];
 
             $weightMetrics = $this->weightCalculator->computeMultiple($packages);
@@ -49,15 +68,17 @@ class ShipmentBookingService
             $originHubId = $data['origin_hub_id'] ?? null;
             $destHubId = $data['destination_hub_id'] ?? null;
 
-            if (! $originHubId) {
-                $originHubId = Hub::where('company_id', $companyId)->first()?->id;
-            }
-            if (! $destHubId) {
-                $destHubId = Hub::where('company_id', $companyId)->first()?->id;
-            }
+            $hubs = Hub::where('company_id', $companyId)->where('status', 'active');
+            $originHubs = (clone $hubs)->when($branchId, fn ($query) => $query->where('branch_id', $branchId));
+            $originHub = $originHubId ? $originHubs->whereKey($originHubId)->firstOrFail()
+                : $originHubs->orderBy('id')->get()->first(fn (Hub $hub) => $branchId || strcasecmp($hub->city ?? '', $data['sender_city']) === 0);
+            $originHubId = $originHub?->id;
+            $branchId ??= $originHub?->branch_id;
+            $destHubId = $destHubId ? (clone $hubs)->whereKey($destHubId)->firstOrFail()->id
+                : $hubs->orderBy('id')->get()->first(fn (Hub $hub) => strcasecmp($hub->city ?? '', $data['receiver_city']) === 0)?->id;
 
             // Customer
-            $customer = ! empty($data['customer_id']) ? Customer::find($data['customer_id']) : null;
+            $customer = ! empty($data['customer_id']) ? Customer::where('company_id', $companyId)->where('status', 'active')->findOrFail($data['customer_id']) : null;
 
             // Calculate rates and charges
             $chargeableWeight = $weightMetrics['chargeable_weight'];
@@ -90,6 +111,8 @@ class ShipmentBookingService
                 'current_hub_id' => $originHubId,
                 'customer_id' => $customer?->id,
                 'awb_number' => $awb,
+                'booking_key' => $bookingKey,
+                'booking_request_hash' => $requestHash,
                 'reference_number' => $data['reference_number'] ?? null,
                 'shipment_type' => $data['shipment_type'] ?? 'forward',
                 'service_type' => $serviceType,
@@ -122,7 +145,7 @@ class ShipmentBookingService
                 'insurance_fee' => $rates['insurance_fee'],
                 'gst_tax' => $rates['gst_tax'],
                 'total_freight' => $rates['total_freight'],
-                'payment_status' => $paymentType === 'prepaid' ? 'paid' : 'pending',
+                'payment_status' => 'pending',
                 'status' => 'booked',
                 'current_location' => $data['sender_city'] ?? 'Origin Booking Office',
                 'delivery_otp' => $deliveryOtp,
@@ -150,7 +173,7 @@ class ShipmentBookingService
                     'width' => $w,
                     'height' => $h,
                     'volumetric_weight' => $vol,
-                    'description' => $pkg['description'] ?? 'Package ' . ($idx + 1),
+                    'description' => $pkg['description'] ?? 'Package '.($idx + 1),
                 ]);
             }
 
@@ -160,7 +183,7 @@ class ShipmentBookingService
                 'status' => 'booked',
                 'status_title' => 'Shipment Booked',
                 'location' => $shipment->current_location,
-                'description' => 'Shipment has been registered and booking confirmed. AWB: ' . $awb,
+                'description' => 'Shipment has been registered and booking confirmed. AWB: '.$awb,
                 'user_id' => $userId,
                 'event_time' => now(),
             ]);
@@ -169,7 +192,6 @@ class ShipmentBookingService
             $this->notificationService->sendBookingNotification($shipment);
 
             return $shipment;
-        });
+        }, 5);
     }
 }
-

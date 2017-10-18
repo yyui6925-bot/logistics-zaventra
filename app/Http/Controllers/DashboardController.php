@@ -30,7 +30,7 @@ class DashboardController extends Controller
             return redirect()->route('merchant.portal');
         }
 
-        $companyId = $user->company_id ?? 1;
+        $companyId = $user->company_id;
 
         // Base query for shipments
         $shipmentsQuery = Shipment::where('company_id', $companyId);
@@ -100,12 +100,16 @@ class DashboardController extends Controller
         $failedCount = (clone $shipmentsQuery)->where('status', 'failed_attempt')->count();
         $rtoCount = (clone $shipmentsQuery)->whereIn('status', ['rto_initiated', 'rto_in_transit', 'rto_delivered'])->count();
 
-        $totalRevenue = (clone $shipmentsQuery)->sum('total_freight');
+        $totalRevenue = (clone $shipmentsQuery)->where('payment_status', 'paid')->sum('total_freight');
         $totalCodCollected = CodCollection::where('company_id', $companyId)->sum('amount');
         $pendingBranchDeposit = CodCollection::where('company_id', $companyId)->where('is_deposited_to_branch', false)->sum('amount');
 
-        $closedDeliveries = $deliveredCount + $failedCount + $rtoCount;
-        $deliverySuccessRate = $closedDeliveries > 0 ? round(($deliveredCount / $closedDeliveries) * 100, 1) : 100.0;
+        $estimatedDeliveries = (clone $shipmentsQuery)->where('status', 'delivered')
+            ->whereNotNull('delivered_at')->whereNotNull('estimated_delivery_at');
+        $measurableDeliveries = (clone $estimatedDeliveries)->count();
+        $deliverySuccessRate = $measurableDeliveries
+            ? round($estimatedDeliveries->whereColumn('delivered_at', '<=', 'estimated_delivery_at')->count() * 100 / $measurableDeliveries, 1)
+            : null;
 
         $recentShipments = (clone $shipmentsQuery)->with(['customer', 'branch', 'originHub', 'destinationHub'])
             ->latest()
