@@ -40,7 +40,7 @@ class Manifest extends Model
 
     public function shipments(): BelongsToMany
     {
-        return $this->belongsToMany(Shipment::class, 'manifest_shipments');
+        return $this->belongsToMany(Shipment::class, 'manifest_shipments')->withPivot('status');
     }
 }
 

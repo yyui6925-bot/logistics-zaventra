@@ -43,9 +43,12 @@ class AuthorizeWorkspace
 
         $allowed = match ($group) {
             'pos-settings' => $admin,
+            'branch-staff' => $admin,
             'pos' => match ($name) {
                 'pos.create', 'pos.quote', 'pos.store' => $admin || $operations,
                 'pos.reverse', 'pos.purchase' => $admin || $finance,
+                'pos.scan', 'pos.inventory' => $admin || $operations,
+                'pos.exception' => $admin || in_array($user->role, ['branch_manager', 'hub_manager'], true),
                 default => $admin || $operations || $finance,
             },
             'dashboard' => $admin || $operations || $finance || $rider || $merchant,

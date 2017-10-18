@@ -6,6 +6,8 @@ use App\Http\Controllers\CodController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CounterSettingsController;
+use App\Http\Controllers\BranchStaffController;
+use App\Http\Controllers\ParcelInventoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\HubController;
@@ -41,6 +43,12 @@ Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
     Route::get('/pos/settings', [CounterSettingsController::class, 'edit'])->name('pos-settings.edit');
     Route::post('/pos/settings', [CounterSettingsController::class, 'update'])->name('pos-settings.update');
     Route::post('/pos/settings/branches', [CounterSettingsController::class, 'branch'])->name('pos-settings.branch');
+
+    Route::get('/pos/inventory', [ParcelInventoryController::class, 'index'])->name('pos.inventory');
+    Route::post('/pos/inventory/scan', [ParcelInventoryController::class, 'scan'])->name('pos.scan');
+    Route::post('/pos/inventory/exception', [ParcelInventoryController::class, 'exception'])->name('pos.exception');
+    Route::get('/pos/staff', [BranchStaffController::class, 'index'])->name('branch-staff.index');
+    Route::post('/pos/staff/{id?}', [BranchStaffController::class, 'save'])->name('branch-staff.save');
 
     // Master Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

@@ -11,7 +11,7 @@
     </header>
     <nav class="counter-links">
         <a href="{{ route('pos.sales') }}">Counter sales</a>
-        <a href="{{ route('hubs.inbound') }}">Inbound scanner</a>
+        <a href="{{ route('pos.inventory') }}">Parcel inventory & scanner</a>
         @if(auth()->user()->isAdmin()) <a href="{{ route('pos-settings.edit') }}">Counter settings</a> @endif
     </nav>
     @if($errors->any())

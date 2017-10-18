@@ -104,7 +104,7 @@ class CounterSettingsController extends Controller
                 throw ValidationException::withMessages(['code' => 'This company already uses that branch code.']);
             }
             $branch->fill(collect($data)->only(['name', 'code', 'city', 'country'])->all())->save();
-            DB::table('counter_audit_logs')->insert(['company_id' => $companyId, 'employee_id' => $request->user()->id, 'event' => 'branch.saved', 'details' => json_encode(['branch_id' => $branch->id, ...$data], JSON_THROW_ON_ERROR), 'created_at' => now()]);
+            DB::table('counter_audit_logs')->insert(['company_id' => $companyId, 'employee_id' => $request->user()->id, 'event' => 'branch.saved', 'details' => json_encode([...$data, 'branch_id' => $branch->id], JSON_THROW_ON_ERROR), 'created_at' => now()]);
             if (! Hub::where('company_id', $companyId)->where('branch_id', $branch->id)->exists()) {
                 Hub::create(['company_id' => $companyId, 'branch_id' => $branch->id, 'code' => 'COUNTER-'.$branch->id, 'name' => $branch->name, 'city' => $branch->city]);
             }

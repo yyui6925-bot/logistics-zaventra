@@ -182,7 +182,7 @@ class ShipmentBookingService
             }
 
             // Create Initial Tracking Event
-            ShipmentTrackingEvent::create([
+            $event = ShipmentTrackingEvent::create([
                 'shipment_id' => $shipment->id,
                 'status' => 'booked',
                 'status_title' => 'Shipment Booked',
@@ -191,6 +191,10 @@ class ShipmentBookingService
                 'user_id' => $userId,
                 'event_time' => now(),
             ]);
+
+            if ($counterQuote) {
+                app(ParcelMovementService::class)->record($shipment, $event, counterIntake: true);
+            }
 
             // Notify sender and receiver
             $this->notificationService->sendBookingNotification($shipment);

@@ -47,6 +47,7 @@ class CounterCheckoutTest extends TestCase
         $this->assertEquals($this->user('south')->branch_id, $shipment->destinationHub->branch_id);
         $this->assertSame(3, $invoice->counter_details['eta_days']);
         $this->assertSame('0.00', $shipment->volumetric_weight);
+        $this->assertDatabaseHas('parcel_movements', ['shipment_id' => $shipment->id, 'branch_id' => $north->branch_id, 'employee_id' => $north->id, 'kind' => 'counter_intake', 'quantity_delta' => 1]);
 
         $this->post('/pos', $data)->assertRedirect(route('pos.show', $invoice->id));
         $this->post('/pos', array_replace($data, ['amount_received' => '12.40']))->assertConflict();

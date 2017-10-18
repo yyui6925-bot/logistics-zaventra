@@ -99,32 +99,41 @@ class ManifestService
      */
     public function receive(Manifest $manifest, ?int $userId = null): Manifest
     {
-        return DB::transaction(function () use ($manifest, $userId) {
+        return $this->receiveParcels($manifest, null, $userId);
+    }
+
+    public function receiveOne(Manifest $manifest, int $shipmentId, ?int $userId = null): Manifest
+    {
+        return $this->receiveParcels($manifest, $shipmentId, $userId);
+    }
+
+    private function receiveParcels(Manifest $manifest, ?int $shipmentId, ?int $userId): Manifest
+    {
+        return DB::transaction(function () use ($manifest, $shipmentId, $userId): Manifest {
             $manifest = Manifest::lockForUpdate()->findOrFail($manifest->id);
-            abort_unless($manifest->status === 'dispatched', 409);
-            $manifest->status = 'received';
-            $manifest->received_at = now();
-            $manifest->save();
+            abort_unless($manifest->status === 'dispatched' || ($shipmentId && $manifest->status === 'received'), 409);
+            $destination = $manifest->destinationHub;
+            $parcels = $manifest->shipments()->withoutGlobalScope('workspace_access')->where('shipments.company_id', $manifest->company_id)
+                ->when($shipmentId, fn ($query) => $query->where('shipments.id', $shipmentId))->lockForUpdate()->get();
+            abort_if($shipmentId && $parcels->isEmpty(), 404);
 
-            $destHub = Hub::find($manifest->destination_hub_id);
+            foreach ($parcels as $parcel) {
+                if ($parcel->pivot->status === 'received') {
+                    continue;
+                }
+                abort_unless($parcel->status === 'in_transit' && $parcel->current_hub_id === $manifest->source_hub_id, 409);
+                $parcel->current_hub_id = $destination->id;
+                $parcel->save();
+                $this->trackingService->updateStatus($parcel, 'received_at_hub', 'Received at Destination Hub',
+                    $destination->name, 'Received on manifest '.$manifest->manifest_number, $userId);
+                $manifest->shipments()->updateExistingPivot($parcel->id, ['status' => 'received']);
+            }
 
-            foreach ($manifest->shipments()->withoutGlobalScope('workspace_access')->where('shipments.company_id', $manifest->company_id)->get() as $shipment) {
-                abort_unless($shipment->status === 'in_transit', 409);
-                $shipment->current_hub_id = $destHub->id;
-                $shipment->save();
-
-                $this->trackingService->updateStatus(
-                    shipment: $shipment,
-                    newStatus: 'received_at_hub',
-                    statusTitle: 'Received at Destination Hub',
-                    location: "Hub {$destHub->name}, {$destHub->city}",
-                    description: "Arrived on Manifest {$manifest->manifest_number} and received at destination sorting center.",
-                    userId: $userId
-                );
+            if ($manifest->status !== 'received' && ! $manifest->shipments()->withoutGlobalScope('workspace_access')->wherePivot('status', 'loaded')->exists()) {
+                $manifest->update(['status' => 'received', 'received_at' => now()]);
             }
 
             return $manifest;
         }, 5);
     }
 }
-

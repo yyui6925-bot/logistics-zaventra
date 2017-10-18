@@ -40,7 +40,7 @@ class ShipmentTrackingService
 
             $shipment->save();
 
-            ShipmentTrackingEvent::create([
+            $event = ShipmentTrackingEvent::create([
                 'shipment_id' => $shipment->id,
                 'status' => $newStatus,
                 'status_title' => $statusTitle,
@@ -49,6 +49,8 @@ class ShipmentTrackingService
                 'user_id' => $userId,
                 'event_time' => now(),
             ]);
+
+            app(ParcelMovementService::class)->record($shipment, $event);
 
             return $shipment;
         });

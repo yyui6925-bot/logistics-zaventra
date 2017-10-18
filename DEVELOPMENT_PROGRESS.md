@@ -100,3 +100,10 @@
 - Added A4 invoice and waybill, A4 or thermal receipt, and Code 128 label with browser print and PDF download.
 - Verified 22 tests with 222 assertions, fresh and upgrade SQLite migrations, asset build, and Chrome booking, rate quote, partial and final payment, documents, barcode scan, tracking privacy, and branch access. Physical print and scan hardware await pilot validation.
 - Brand reference: [Zaventra Holdings](https://www.zaventraholdings.com/). Demo currency XTS, tariff, country names, service labels, and checklists are fictional. Commercial licensing remains unresolved.
+
+## Phase 3 — Branch custody
+
+- Added branch staff administration, session revocation when access changes, audit entries, and branch-specific inventory permissions.
+- Added a parcel movement ledger linked to shipment events. Checkout enters physical custody, scans receive or dispatch, and destination receipt can confirm parcels individually without advancing unscanned parcels. Duplicate scans do not double-count stock.
+- Added opening, received, released and closing counts by branch/date, on-hand inventory, event history, damaged and missing exceptions, CSV and browser printing.
+- Verified 24 tests with 255 assertions, SQLite upgrade and Chrome checkout through Northport dispatch and Southwick receipt. The opening import seeds current custody; older parcel history remains in the original shipment timeline.

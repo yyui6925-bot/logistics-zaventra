@@ -6,7 +6,7 @@
 @section('content')
 <div class="counter">
     <header class="counter-head"><div><div class="counter-brand">ZAVENTRA HOLDINGS</div><h1>Counter settings</h1><p>Configure the rates, services and checks available at the counter.</p></div></header>
-    <nav class="counter-links"><a href="{{ route('pos.create') }}">Courier POS</a></nav>
+    <nav class="counter-links"><a href="{{ route('pos.create') }}">Courier POS</a><a href="{{ route('branch-staff.index') }}">Branch staff</a></nav>
     @if($errors->any())<ul class="counter-alert" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     @if(session('success'))<p class="counter-box">{{ session('success') }}</p>@endif
 
