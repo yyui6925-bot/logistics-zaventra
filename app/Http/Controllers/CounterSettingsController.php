@@ -47,6 +47,7 @@ class CounterSettingsController extends Controller
             'methods.*.code' => 'required|alpha_dash:ascii|max:32|distinct',
             'methods.*.label' => 'required|string|max:80',
             'methods.*.reference' => 'required|boolean',
+            'methods.*.cash' => 'nullable|boolean',
             'destinations' => 'required|array|min:1|max:100',
             'destinations.*.branch_id' => ['required', 'integer', 'distinct', Rule::exists('branches', 'id')->where('company_id', $request->user()->company_id)->where('status', 'active')->whereNull('deleted_at')],
             'destinations.*.fee' => ['required', 'numeric', 'min:0', 'max:10000', 'regex:/\A\d+(\.\d{1,2})?\z/'],

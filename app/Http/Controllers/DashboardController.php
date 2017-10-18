@@ -43,7 +43,7 @@ class DashboardController extends Controller
             $totalInvoiced = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->sum('total_amount');
             $paidInvoices = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->where('payment_status', 'paid')->sum('total_amount');
             $unpaidInvoices = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->where('payment_status', 'unpaid')->sum('total_amount');
-            $totalExpenses = Expense::where('company_id', $companyId)->sum('amount');
+            $totalExpenses = Expense::where('company_id', $companyId)->whereNull('counter_currency')->sum('amount');
             $totalCodCollected = CodCollection::where('company_id', $companyId)->sum('amount');
             $pendingCodDeposit = CodCollection::where('company_id', $companyId)->where('is_deposited_to_branch', false)->sum('amount');
             $pendingCodSettlements = CodSettlement::where('company_id', $companyId)->where('status', 'pending')->sum('net_payable');

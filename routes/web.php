@@ -5,6 +5,7 @@ use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CodController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CounterController;
+use App\Http\Controllers\CounterFinanceController;
 use App\Http\Controllers\CounterSettingsController;
 use App\Http\Controllers\BranchStaffController;
 use App\Http\Controllers\ParcelInventoryController;
@@ -49,6 +50,14 @@ Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
     Route::post('/pos/inventory/exception', [ParcelInventoryController::class, 'exception'])->name('pos.exception');
     Route::get('/pos/staff', [BranchStaffController::class, 'index'])->name('branch-staff.index');
     Route::post('/pos/staff/{id?}', [BranchStaffController::class, 'save'])->name('branch-staff.save');
+
+    Route::get('/pos/finance', [CounterFinanceController::class, 'index'])->name('counter-finance.index');
+    Route::post('/pos/finance/suppliers', [CounterFinanceController::class, 'supplier'])->name('counter-finance.supplier');
+    Route::post('/pos/finance/purchases', [CounterFinanceController::class, 'purchase'])->name('counter-finance.purchase');
+    Route::get('/pos/finance/purchases/{id}', [CounterFinanceController::class, 'showPurchase'])->name('counter-finance.purchase.show');
+    Route::post('/pos/finance/purchases/{id}/payments', [CounterFinanceController::class, 'paySupplier'])->name('counter-finance.purchase.pay');
+    Route::post('/pos/finance/expenses', [CounterFinanceController::class, 'expense'])->name('counter-finance.expense');
+    Route::post('/pos/finance/closing', [CounterFinanceController::class, 'close'])->name('counter-finance.close');
 
     // Master Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

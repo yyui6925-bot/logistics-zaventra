@@ -74,7 +74,7 @@ class BillingController extends Controller
             ->paginate(15);
 
         $branches = Branch::where('company_id', $companyId)->get();
-        $totalExpenses = Expense::where('company_id', $companyId)->sum('amount');
+        $totalExpenses = Expense::where('company_id', $companyId)->whereNull('counter_currency')->sum('amount');
 
         return view('billing.expenses', compact('expenses', 'branches', 'totalExpenses'));
     }

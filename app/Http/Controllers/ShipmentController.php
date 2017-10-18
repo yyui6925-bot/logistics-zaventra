@@ -222,7 +222,10 @@ class ShipmentController extends Controller
                 userId: auth()->id()
             );
             if ($shipment->currency) {
-                \App\Models\Invoice::where('company_id', $shipment->company_id)->where('counter_shipment_id', $shipment->id)->update(['payment_status' => 'void']);
+                $invoice = \App\Models\Invoice::where('company_id', $shipment->company_id)->where('counter_shipment_id', $shipment->id)->firstOrFail();
+                $invoice->update(['payment_status' => 'void']);
+                app(\App\Services\CounterLedgerService::class)->post($shipment->company_id, $invoice->branch_id, $invoice->currency, 'pos_void',
+                    $invoice->id, \App\Services\CounterMoney::minor($invoice->total_amount), tax: \App\Services\CounterMoney::minor($invoice->tax_amount));
             }
         }, 5);
 

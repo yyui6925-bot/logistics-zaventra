@@ -36,7 +36,7 @@
             'origins' => ['Origin adjustments', ['branch_id' => 'Branch', 'fee' => 'Origin charge']],
             'destinations' => ['Enabled destinations', ['branch_id' => 'Destination', 'fee' => 'Destination charge', 'days' => 'Extra calendar days', 'documents' => 'Documents (one per line)']],
             'routes' => ['Route overrides', ['origin_id' => 'Origin branch', 'destination_id' => 'Destination branch', 'fee' => 'Route surcharge', 'days' => 'Exact calendar days', 'documents' => 'Documents (one per line)']],
-            'methods' => ['Manual payment methods', ['code' => 'Code', 'label' => 'Name', 'reference' => 'Reference required']],
+            'methods' => ['Manual payment methods', ['code' => 'Code', 'label' => 'Name', 'reference' => 'Reference required', 'cash' => 'Cash drawer']],
         ];
         @endphp
         @foreach($sections as $key => [$title, $fields])
@@ -56,8 +56,8 @@
                                     <select name="{{ $name }}" required><option value="">Choose branch</option>@foreach($branches as $branch)<option value="{{ $branch->id }}" @selected($value == $branch->id)>{{ $branch->name }}</option>@endforeach</select>
                                 @elseif($field === 'documents')
                                     <textarea name="{{ $name }}" maxlength="500">{{ is_array($value) ? implode("\n", $value) : $value }}</textarea>
-                                @elseif($field === 'reference')
-                                    <select name="{{ $name }}"><option value="0">Optional</option><option value="1" @selected($value)>Required</option></select>
+                                @elseif(in_array($field, ['reference', 'cash'], true))
+                                    <select name="{{ $name }}"><option value="0">{{ $field === 'cash' ? 'Electronic' : 'Optional' }}</option><option value="1" @selected($value || ($field === 'cash' && $value === '' && ($row['code'] ?? null) === 'cash'))>{{ $field === 'cash' ? 'Cash' : 'Required' }}</option></select>
                                 @else
                                     <input name="{{ $name }}" value="{{ $value === '' && in_array($field, ['fee','days','tax','included','increment'], true) ? '0' : $value }}" required>
                                 @endif

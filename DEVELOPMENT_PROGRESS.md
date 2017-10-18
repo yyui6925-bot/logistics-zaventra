@@ -107,3 +107,10 @@
 - Added a parcel movement ledger linked to shipment events. Checkout enters physical custody, scans receive or dispatch, and destination receipt can confirm parcels individually without advancing unscanned parcels. Duplicate scans do not double-count stock.
 - Added opening, received, released and closing counts by branch/date, on-hand inventory, event history, damaged and missing exceptions, CSV and browser printing.
 - Verified 24 tests with 255 assertions, SQLite upgrade and Chrome checkout through Northport dispatch and Southwick receipt. The opening import seeds current custody; older parcel history remains in the original shipment timeline.
+
+## Phase 4 — Purchases and basic accounts
+
+- Added supplier records, purchase quantities and costs, partial supplier payments, outstanding balances and branch-scoped views.
+- Added paid operating expenses and cashier close by branch, date and currency, with opening cash, counted cash, tender totals and a variance. Same-day payment and expense postings lock after close.
+- Counter invoices, customer payments and reversals, supplier bills, supplier payments and paid expenses post once to branch and currency accounts in the existing ledger. Existing counter invoices can be posted with the idempotent pos:backfill-ledger command.
+- Verified 25 tests with 280 assertions on SQLite and MySQL 8.4, the SQLite upgrade, and Chrome supplier setup, partial payment, expense entry and ledger posting. Client confirmation remains required on posting accounts, cash close/reopen policy and supplier approvals.

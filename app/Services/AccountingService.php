@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalEntryLine;
 use App\Models\LedgerAccount;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class AccountingService
 {
@@ -46,9 +47,10 @@ class AccountingService
         string $description,
         array $lines,
         ?string $referenceType = null,
-        ?int $referenceId = null
+        ?int $referenceId = null,
+        ?int $counterBranchId = null
     ): JournalEntry {
-        return DB::transaction(function () use ($companyId, $description, $lines, $referenceType, $referenceId) {
+        return DB::transaction(function () use ($companyId, $description, $lines, $referenceType, $referenceId, $counterBranchId) {
             $totalDebit = 0.0;
             $totalCredit = 0.0;
 
@@ -61,7 +63,7 @@ class AccountingService
                 throw new \InvalidArgumentException("Journal entry is not balanced. Debits: {$totalDebit}, Credits: {$totalCredit}");
             }
 
-            $entryNumber = 'JE-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+            $entryNumber = 'JE-'.Str::ulid();
 
             $entry = JournalEntry::create([
                 'company_id' => $companyId,
@@ -70,6 +72,7 @@ class AccountingService
                 'description' => $description,
                 'reference_type' => $referenceType,
                 'reference_id' => $referenceId,
+                ...($counterBranchId ? ['counter_branch_id' => $counterBranchId] : []),
             ]);
 
             foreach ($lines as $line) {
@@ -83,11 +86,11 @@ class AccountingService
                 // Update account running balance
                 $account = LedgerAccount::find($line['account_id']);
                 if ($account) {
-                    $effect = ($line['debit'] ?? 0) - ($line['credit'] ?? 0);
+                    $effect = CounterMoney::minor(number_format((float) ($line['debit'] ?? 0), 2, '.', '')) - CounterMoney::minor(number_format((float) ($line['credit'] ?? 0), 2, '.', ''));
                     if (in_array($account->account_type, ['liability', 'revenue', 'equity'])) {
-                        $effect = ($line['credit'] ?? 0) - ($line['debit'] ?? 0);
+                        $effect = -$effect;
                     }
-                    $account->current_balance += $effect;
+                    $account->current_balance = CounterMoney::decimal(CounterMoney::minor(number_format((float) $account->current_balance, 2, '.', '')) + $effect);
                     $account->save();
                 }
             }

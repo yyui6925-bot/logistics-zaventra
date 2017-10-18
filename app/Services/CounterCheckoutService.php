@@ -17,6 +17,7 @@ class CounterCheckoutService
     public function __construct(
         private RateCalculationService $rates,
         private ShipmentBookingService $booking,
+        private CounterLedgerService $ledger,
     ) {}
 
     public static function configuration(Company $company): array
@@ -118,6 +119,8 @@ class CounterCheckoutService
                 'quantity' => 1, 'unit_price' => $quote['subtotal'], 'tax_amount' => $quote['gst_tax'],
                 'total_amount' => $quote['total_freight'], 'tax_percent' => $quote['tax_percent'],
             ]);
+            $this->ledger->post($company->id, $invoice->branch_id, $invoice->currency, 'pos_invoice', $invoice->id,
+                CounterMoney::minor($invoice->total_amount), tax: CounterMoney::minor($invoice->tax_amount));
             if (CounterMoney::minor((string) $data['amount_received']) > 0) {
                 $this->capture($actor, $invoice, $data + ['payment_token' => $data['checkout_token']], $quote['method_rules']);
             }
@@ -147,13 +150,15 @@ class CounterCheckoutService
 
                 return;
             }
-            $invoice->payments()->create([
+            $this->ledger->ensureOpen($invoice->company_id, $invoice->branch_id, $invoice->currency);
+            $reversal = $invoice->payments()->create([
                 'company_id' => $invoice->company_id, 'customer_id' => $invoice->customer_id, 'branch_id' => $invoice->branch_id,
                 'employee_id' => $actor->id, 'reverses_id' => $payment->id, 'payment_number' => 'REV-'.$payment->id,
                 'amount' => CounterMoney::decimal(-CounterMoney::minor($payment->amount)),
                 'payment_method' => $payment->payment_method, 'method_label' => $payment->method_label,
-                'payment_date' => today(), 'notes' => $reason,
+                'payment_date' => today(), 'notes' => $reason, 'counter_cash' => $payment->counter_cash,
             ]);
+            $this->ledger->post($invoice->company_id, $invoice->branch_id, $invoice->currency, 'pos_payment', $reversal->id, CounterMoney::minor($reversal->amount), (bool) $reversal->counter_cash);
             $this->syncBalance($invoice);
         }, 5);
     }
@@ -184,13 +189,16 @@ class CounterCheckoutService
             throw ValidationException::withMessages(['reference_no' => 'This transaction reference is already recorded.']);
         }
 
-        $invoice->payments()->create([
+        $this->ledger->ensureOpen($invoice->company_id, $invoice->branch_id, $invoice->currency);
+        $isCash = (bool) ($methods[$method]['cash'] ?? ($method === 'cash'));
+        $payment = $invoice->payments()->create([
             'company_id' => $invoice->company_id, 'customer_id' => $invoice->customer_id, 'branch_id' => $invoice->branch_id,
             'employee_id' => $actor->id, 'payment_number' => $number, 'counter_reference' => $referenceKey,
             'counter_request' => $requestHash, 'amount' => CounterMoney::decimal($amount),
             'payment_method' => $method, 'method_label' => $methods[$method]['label'],
-            'reference_no' => $reference, 'payment_date' => today(),
+            'reference_no' => $reference, 'payment_date' => today(), 'counter_cash' => $isCash,
         ]);
+        $this->ledger->post($invoice->company_id, $invoice->branch_id, $invoice->currency, 'pos_payment', $payment->id, $amount, $isCash);
         $this->syncBalance($invoice);
     }
 

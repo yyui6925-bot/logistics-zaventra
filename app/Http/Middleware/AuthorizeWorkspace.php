@@ -44,6 +44,7 @@ class AuthorizeWorkspace
         $allowed = match ($group) {
             'pos-settings' => $admin,
             'branch-staff' => $admin,
+            'counter-finance' => $admin || $finance,
             'pos' => match ($name) {
                 'pos.create', 'pos.quote', 'pos.store' => $admin || $operations,
                 'pos.reverse', 'pos.purchase' => $admin || $finance,
@@ -65,7 +66,7 @@ class AuthorizeWorkspace
         abort_unless($allowed, 403);
 
         $branch = $operations || $rider ? $user->branch_id : null;
-        if ($operations || $rider || ($finance && $group === 'pos')) {
+        if ($operations || $rider || ($finance && in_array($group, ['pos', 'counter-finance'], true))) {
             $branch ??= $user->branch_id;
             abort_unless($branch && Branch::where('company_id', $user->company_id)
                 ->where('status', 'active')->whereKey($branch)->exists(), 403);
@@ -130,6 +131,17 @@ class AuthorizeWorkspace
                 }
                 if ($scope['rider'] && in_array($model, [Shipment::class, DeliveryRun::class], true)) {
                     $query->where($column('delivery_agent_id'), $scope['rider']);
+                }
+
+                if (in_array($model, [LedgerAccount::class, JournalEntry::class], true) && ($scope['is_finance'] || $scope['branch'])) {
+                    $financialBranch = $scope['branch'] ?? $scope['financial_branch'];
+                    $query->where(fn (Builder $entries) => $entries->whereNull($column('counter_branch_id'))
+                        ->when($financialBranch, fn (Builder $local) => $local->orWhere($column('counter_branch_id'), $financialBranch)));
+                }
+
+                if ($model === Expense::class && $scope['is_finance']) {
+                    $query->where(fn (Builder $expenses) => $expenses->whereNull($column('counter_currency'))
+                        ->when($scope['financial_branch'], fn (Builder $local) => $local->orWhere($column('branch_id'), $scope['financial_branch'])));
                 }
 
                 if ($model === Invoice::class && ($scope['is_finance'] || $scope['branch'])) {
