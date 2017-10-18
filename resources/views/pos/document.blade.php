@@ -15,12 +15,11 @@
 </head>
 <body>
 @if(!$pdf)<div class="controls"><button onclick="window.print()">Print</button><a href="{{ route('pos.document', [$sale->id, $type, 'pdf'=>1, 'paper'=>request('paper')]) }}">Download PDF</a></div>@endif
-@php($headings = ['receipt' => 'Customer payment receipt', 'invoice' => 'Shipment invoice', 'waybill' => 'Consignment waybill'])
+@php($headings = ['receipt' => $profile['receipt_title'] ?? 'Customer payment receipt', 'invoice' => $profile['invoice_title'] ?? 'Shipment invoice', 'waybill' => 'Consignment waybill'])
 <header class="masthead">
-    @if(is_file(public_path('zaventra-logo.jpg')))
-    <img src="data:image/jpeg;base64,{{ base64_encode(file_get_contents(public_path('zaventra-logo.jpg'))) }}" alt="Zaventra Holdings">
-    @endif
-    <div><strong>{{ config('app.name') }}</strong></div>
+    @if($logo)<img src="{{ $logo }}" alt="{{ $profile['name'] ?? config('app.name') }}">@endif
+    <div><strong>{{ $profile['name'] ?? config('app.name') }}</strong></div>
+    @if(!empty($profile['address']))<div>{{ $profile['address'] }}</div>@endif
     <h1>{{ $headings[$type] }}</h1>
     <div>{{ $sale->invoice_number }} · {{ $shipment->awb_number }}</div>
     <div class="meta">{{ $sale->counter_details['origin_branch'] }} · {{ $sale->created_at->format('Y-m-d H:i') }}</div>
@@ -55,5 +54,6 @@
 @endforeach</table>
 @endif
 <p class="meta">Booked by {{ $sale->employee?->name }} · {{ ucfirst($sale->payment_status) }}</p>
+@if(!empty($profile['footer']))<p class="meta">{{ $profile['footer'] }}</p>@endif
 </body>
 </html>

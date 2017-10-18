@@ -6,8 +6,8 @@
 @section('content')
 <div class="counter">
     <header class="counter-head">
-        <div><div class="counter-brand">ZAVENTRA HOLDINGS</div><h1>Courier POS</h1><p>Prepare a shipment and record its counter payment.</p></div>
-        <img src="{{ asset('zaventra-logo.jpg') }}" alt="Zaventra Holdings">
+        <div><div class="counter-brand">{{ $profile['name'] ?? config('app.name') }}</div><h1>Courier POS</h1><p>Prepare a shipment and record its counter payment.</p></div>
+        @if($logo)<img src="{{ $logo }}" alt="{{ $profile['name'] ?? config('app.name') }}">@endif
     </header>
     <nav class="counter-links">
         <a href="{{ route('pos.sales') }}">Counter sales</a>
@@ -43,7 +43,7 @@
                         <h2>{{ $title }}</h2>
                         <div class="counter-fields">
                             @foreach(['name' => 'Full name', 'phone' => 'Phone', 'address' => 'Street address', 'city' => 'City', 'state' => 'State or region', 'postal_code' => 'Postal code'] as $field => $label)
-                            <label @class(['span' => $field === 'address'])>{{ $label }}<input name="{{ $side }}_{{ $field }}" value="{{ old($side.'_'.$field) }}" @required($field !== 'state')></label>
+                            <label @class(['span' => $field === 'address'])>{{ $label }}<input name="{{ $side }}_{{ $field }}" value="{{ old($side.'_'.$field) }}" @required(!in_array($field, ['state','postal_code'], true))></label>
                             @endforeach
                             <label>Country<select name="{{ $side }}_country" required><option value="">Choose country</option>@foreach($settings['countries'] as $code => $country)<option value="{{ $code }}" @selected(old($side.'_country') === $code)>{{ $country }}</option>@endforeach</select></label>
                         </div>

@@ -114,3 +114,10 @@
 - Added paid operating expenses and cashier close by branch, date and currency, with opening cash, counted cash, tender totals and a variance. Same-day payment and expense postings lock after close.
 - Counter invoices, customer payments and reversals, supplier bills, supplier payments and paid expenses post once to branch and currency accounts in the existing ledger. Existing counter invoices can be posted with the idempotent pos:backfill-ledger command.
 - Verified 25 tests with 280 assertions on SQLite and MySQL 8.4, the SQLite upgrade, and Chrome supplier setup, partial payment, expense entry and ledger posting. Client confirmation remains required on posting accounts, cash close/reopen policy and supplier approvals.
+
+## Phase 5 — Reporting and administration
+
+- Added daily, monthly and custom branch reports from bookings, audited inventory movements, sales, receipts, purchases, expenses and branch ledger postings. Branch, date and AWB filters, CSV exports and print views are available.
+- Financial figures keep currencies separate. Outstanding balances are calculated at period end; operating P&L uses posted revenue and expense entries excluding tax and tender transfers.
+- Added customizable print headings, footer, address and logo with admin-only access and audit. New invoices snapshot their print profile. Postal codes are optional for addresses that do not use them.
+- Verified 27 tests with 299 assertions on SQLite and MySQL 8.4. Chrome verified monthly and daily reports, CSV download metadata, settings and staff pages.

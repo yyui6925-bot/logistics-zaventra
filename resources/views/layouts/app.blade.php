@@ -101,6 +101,7 @@
                     <a href="{{ route('pos.inventory') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-800"><i data-lucide="scan-barcode" class="w-4 h-4"></i>Parcel inventory</a>
                     @endif
                     <a href="{{ route('pos.sales') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('pos.sales', 'pos.show') ? 'bg-cyan-700 text-white' : 'hover:bg-slate-800' }}"><i data-lucide="receipt" class="w-4 h-4"></i>Counter sales</a>
+                    <a href="{{ route('counter-reports.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-800"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Courier reports</a>
                     @if($isAdmin || $isAccountant)
                         <a href="{{ route('counter-finance.index') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium hover:bg-slate-800"><i data-lucide="wallet" class="w-4 h-4"></i>Purchases &amp; accounts</a>
                     @endif

@@ -8,6 +8,7 @@ use App\Models\Hub;
 use App\Services\CounterCheckoutService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -19,7 +20,44 @@ class CounterSettingsController extends Controller
         $settings = CounterCheckoutService::configuration($company);
         $branches = Branch::where('company_id', $company->id)->where('status', 'active')->orderBy('name')->get();
 
-        return view('pos.settings', compact('settings', 'branches'));
+        $profile = $company->settings['counter_profile'] ?? [];
+
+        return view('pos.settings', compact('settings', 'branches', 'profile'));
+    }
+
+    public function profile(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:120', 'address' => 'nullable|string|max:255',
+            'invoice_title' => 'nullable|string|max:80', 'receipt_title' => 'nullable|string|max:80',
+            'footer' => 'nullable|string|max:255',
+            'logo' => 'nullable|file|image|mimes:jpg,jpeg,png|max:512|dimensions:max_width=2000,max_height=2000',
+        ]);
+        $actor = $request->user();
+        $file = $request->file('logo');
+        $logo = null;
+        if ($file) {
+            $bytes = $file->get();
+            $extension = $file->getMimeType() === 'image/png' ? 'png' : 'jpg';
+            $logo = 'counter-logos/'.$actor->company_id.'/'.hash('sha256', $bytes).'.'.$extension;
+            abort_unless(Storage::disk('local')->put($logo, $bytes), 500, 'Logo could not be stored.');
+        }
+        unset($data['logo']);
+        DB::transaction(function () use ($actor, $data, $logo): void {
+            $company = Company::lockForUpdate()->findOrFail($actor->company_id);
+            $settings = $company->settings ?? [];
+            $profile = [...($settings['counter_profile'] ?? []), ...$data];
+            if ($logo) {
+                $profile['logo'] = $logo;
+            }
+            $company->update(['settings' => [...$settings, 'counter_profile' => $profile]]);
+            DB::table('counter_audit_logs')->insert([
+                'company_id' => $company->id, 'employee_id' => $actor->id, 'event' => 'profile.updated',
+                'details' => json_encode($profile, JSON_THROW_ON_ERROR), 'created_at' => now(),
+            ]);
+        }, 5);
+
+        return back()->with('success', 'Counter branding and print settings saved.');
     }
 
     public function update(Request $request)

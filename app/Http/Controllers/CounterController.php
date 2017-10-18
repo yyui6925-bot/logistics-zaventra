@@ -24,7 +24,10 @@ class CounterController extends Controller
         $destinations = Branch::withoutGlobalScope('workspace_access')->where('company_id', $request->user()->company_id)
             ->where('status', 'active')->whereIn('id', array_keys($settings['destinations'] ?? []))->orderBy('name')->get();
 
-        return view('pos.checkout', compact('settings', 'origins', 'destinations'));
+        $profile = $request->user()->company->settings['counter_profile'] ?? [];
+        $logo = \App\Services\CounterBranding::logo($profile);
+
+        return view('pos.checkout', compact('settings', 'origins', 'destinations', 'profile', 'logo'));
     }
 
     public function quote(Request $request)
@@ -42,7 +45,7 @@ class CounterController extends Controller
         ];
         foreach (['sender', 'receiver'] as $side) {
             foreach (['name' => 120, 'phone' => 50, 'address' => 255, 'city' => 80, 'postal_code' => 20, 'country' => 64] as $field => $max) {
-                $rules[$side.'_'.$field] = 'required|string|max:'.$max;
+                $rules[$side.'_'.$field] = ($field === 'postal_code' ? 'nullable' : 'required').'|string|max:'.$max;
             }
             $rules[$side.'_state'] = 'nullable|string|max:80';
         }
@@ -111,7 +114,9 @@ class CounterController extends Controller
         }
         abort_if($type === 'receipt' && $sale->payments->isEmpty(), 404);
         $thermal = $type === 'receipt' && $request->query('paper') !== 'a4';
-        $data = compact('sale', 'shipment', 'type', 'pdf', 'thermal');
+        $profile = $sale->counter_details['branding'] ?? [];
+        $logo = \App\Services\CounterBranding::logo($profile);
+        $data = compact('sale', 'shipment', 'type', 'pdf', 'thermal', 'profile', 'logo');
         if (! $pdf) {
             return view('pos.document', $data);
         }

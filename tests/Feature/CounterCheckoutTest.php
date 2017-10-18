@@ -164,6 +164,35 @@ class CounterCheckoutTest extends TestCase
         $this->assertSame('33.40', Invoice::firstOrFail()->total_amount);
     }
 
+    public function test_period_reports_reconcile_branch_stock_and_money_from_recorded_rows(): void
+    {
+        $north = $this->user('north');
+        $this->actingAs($north);
+        $order = $this->order();
+        unset($order['receiver_postal_code']);
+        $this->post('/pos', $order)->assertRedirect();
+
+        $this->get('/pos/reports?period=daily')->assertOk()->assertViewHas('operations', fn ($rows) => $rows[$north->branch_id]['booked'] === 1
+            && $rows[$north->branch_id]['received'] === 1 && $rows[$north->branch_id]['closing'] === 1)->assertDontSee('Operating P&amp;L', false);
+        $this->get('/pos/reports?branch='.$this->user('south')->branch_id)->assertForbidden();
+        $this->actingAs($this->user('finance'))->get('/pos/reports?period=monthly')->assertOk()
+            ->assertViewHas('financeRows', fn ($rows) => $rows[$north->branch_id.':XTS']['receivable'] === 1670
+                && $rows[$north->branch_id.':XTS']['income'] === 1230 && $rows[$north->branch_id.':XTS']['profit'] === 2900);
+        $this->get('/pos/reports?csv=1')->assertOk()->assertDownload('courier-report.csv');
+    }
+
+    public function test_only_admin_changes_the_print_profile_and_new_invoices_snapshot_it(): void
+    {
+        $profile = ['name' => 'Zaventra Counter Demo', 'invoice_title' => 'Counter invoice', 'footer' => 'Fictional demonstration'];
+        $this->actingAs($this->user('north'))->post('/pos/settings/profile', $profile)->assertForbidden();
+        $this->actingAs($this->user('admin'))->post('/pos/settings/profile', $profile)->assertRedirect();
+        $this->assertDatabaseHas('counter_audit_logs',['event' => 'profile.updated']);
+        $this->actingAs($this->user('north'))->post('/pos', $this->order())->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        $this->get(route('pos.document', [$invoice->id,'invoice']))->assertOk()
+            ->assertSee('Zaventra Counter Demo')->assertSee('Counter invoice')->assertSee('Fictional demonstration');
+    }
+
     private function user(string $account): User
     {
         return User::where('email', $account.'@zaventra.test')->firstOrFail();

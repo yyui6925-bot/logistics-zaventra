@@ -10,6 +10,19 @@
     @if($errors->any())<ul class="counter-alert" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     @if(session('success'))<p class="counter-box">{{ session('success') }}</p>@endif
 
+    <form class="counter-box mb-4" enctype="multipart/form-data" method="post" action="{{ route('pos-settings.profile') }}">
+        @csrf
+        <h2>Company and print templates</h2>
+        <div class="counter-fields four">
+            <label>Display name<input name="name" value="{{ old('name', $profile['name'] ?? config('app.name')) }}" required></label>
+            <label>Print address<input name="address" value="{{ old('address', $profile['address'] ?? '') }}"></label>
+            <label>Invoice heading<input name="invoice_title" value="{{ old('invoice_title', $profile['invoice_title'] ?? '') }}"></label>
+            <label>Receipt heading<input name="receipt_title" value="{{ old('receipt_title', $profile['receipt_title'] ?? '') }}"></label>
+            <label class="span">Footer text<input name="footer" value="{{ old('footer', $profile['footer'] ?? '') }}"></label>
+            <label class="span">Logo (PNG or JPEG)<input type="file" name="logo" accept="image/jpeg,image/png"></label>
+        </div>
+        <button class="counter-primary">Save print profile</button>
+    </form>
     <section class="counter-box">
         <h2>Branches and cities</h2>
         @foreach($branches->concat([null]) as $branch)

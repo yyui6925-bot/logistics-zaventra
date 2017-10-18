@@ -6,7 +6,7 @@
 @section('content')
 <div class="counter">
     <header class="counter-head"><div><div class="counter-brand">ZAVENTRA HOLDINGS</div><h1>Purchases and accounts</h1><p>Supplier bills, operating expenses and the daily cashier close.</p></div></header>
-    <nav class="counter-links"><a href="{{ route('pos.sales') }}">Counter sales</a><a href="{{ route('billing.ledger') }}">General ledger</a></nav>
+    <nav class="counter-links"><a href="{{ route('pos.sales') }}">Counter sales</a><a href="{{ route('billing.ledger') }}">General ledger</a><a href="{{ route('counter-finance.index', array_replace(request()->query(), ['csv'=>1])) }}">Export purchases CSV</a><button onclick="window.print()">Print</button></nav>
     @if(session('success'))<p class="counter-box" role="status">{{ session('success') }}</p>@endif
     @if($errors->any())<ul class="counter-alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     <div class="counter-contacts">

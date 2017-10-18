@@ -6,6 +6,7 @@ use App\Http\Controllers\CodController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CounterFinanceController;
+use App\Http\Controllers\CounterReportsController;
 use App\Http\Controllers\CounterSettingsController;
 use App\Http\Controllers\BranchStaffController;
 use App\Http\Controllers\ParcelInventoryController;
@@ -58,6 +59,9 @@ Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
     Route::post('/pos/finance/purchases/{id}/payments', [CounterFinanceController::class, 'paySupplier'])->name('counter-finance.purchase.pay');
     Route::post('/pos/finance/expenses', [CounterFinanceController::class, 'expense'])->name('counter-finance.expense');
     Route::post('/pos/finance/closing', [CounterFinanceController::class, 'close'])->name('counter-finance.close');
+
+    Route::get('/pos/reports', [CounterReportsController::class, 'index'])->name('counter-reports.index');
+    Route::post('/pos/settings/profile', [CounterSettingsController::class, 'profile'])->name('pos-settings.profile');
 
     // Master Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');

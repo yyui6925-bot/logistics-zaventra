@@ -100,6 +100,8 @@ class CounterCheckoutService
                 'payment_type' => 'prepaid',
                 'sender_country' => $countries[$data['sender_country']],
                 'receiver_country' => $countries[$data['receiver_country']],
+                'sender_postal_code' => $data['sender_postal_code'] ?? '',
+                'receiver_postal_code' => $data['receiver_postal_code'] ?? '',
                 'origin_hub_id' => $quote['origin_hub_id'],
                 'destination_hub_id' => $quote['destination_hub_id'],
                 'length' => 0, 'width' => 0, 'height' => 0,
@@ -112,7 +114,7 @@ class CounterCheckoutService
                 'counter_key' => $key, 'counter_request' => $requestHash,
                 'subtotal' => $quote['subtotal'], 'tax_amount' => $quote['gst_tax'],
                 'total_amount' => $quote['total_freight'], 'paid_amount' => '0.00', 'payment_status' => 'unpaid',
-                'currency' => $quote['currency'], 'counter_details' => $quote,
+                'currency' => $quote['currency'], 'counter_details' => [...$quote, 'branding' => $company->settings['counter_profile'] ?? []],
             ]);
             $invoice->items()->create([
                 'shipment_id' => $shipment->id, 'description' => $quote['service'].' / '.$quote['category'],

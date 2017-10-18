@@ -39,6 +39,18 @@ class CounterFinanceController extends Controller
             $base->where('purchase_date', '<=', $filters['to']);
         }
         $suppliers = DB::table('courier_suppliers')->where('company_id', $actor->company_id)->orderBy('name')->get();
+        if ($request->boolean('csv')) {
+            return response()->streamDownload(function () use ($base, $suppliers): void {
+                $file = fopen('php://output', 'w');
+                fputcsv($file, ['Reference','Supplier','Branch ID','Date','Description','Quantity','Unit cost','Currency','Total','Paid','Outstanding'], escape: '');
+                foreach ($base->lazyById(200) as $row) {
+                    $balance = CounterMoney::decimal(CounterMoney::minor((string) $row->total_amount) - CounterMoney::minor((string) $row->paid_amount));
+                    $cells = [$row->reference, $suppliers->firstWhere('id', $row->supplier_id)?->name, $row->branch_id, $row->purchase_date, $row->description, $row->quantity, $row->unit_cost, $row->currency, $row->total_amount, $row->paid_amount, $balance];
+                    fputcsv($file, array_map(fn ($cell) => preg_match('/\A[\s]*[=+@-]/u', (string) $cell) ? "'".$cell : $cell, $cells), escape: '');
+                }
+                fclose($file);
+            }, 'courier-purchases.csv', ['Content-Type' => 'text/csv']);
+        }
         $purchases = $base->latest('id')->paginate(20)->withQueryString();
         $branches = $this->branches($actor)->keyBy('id');
         $settings = CounterCheckoutService::configuration($actor->company);

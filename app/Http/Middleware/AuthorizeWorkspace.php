@@ -44,6 +44,7 @@ class AuthorizeWorkspace
         $allowed = match ($group) {
             'pos-settings' => $admin,
             'branch-staff' => $admin,
+            'counter-reports' => $admin || $operations || $finance,
             'counter-finance' => $admin || $finance,
             'pos' => match ($name) {
                 'pos.create', 'pos.quote', 'pos.store' => $admin || $operations,
@@ -66,7 +67,7 @@ class AuthorizeWorkspace
         abort_unless($allowed, 403);
 
         $branch = $operations || $rider ? $user->branch_id : null;
-        if ($operations || $rider || ($finance && in_array($group, ['pos', 'counter-finance'], true))) {
+        if ($operations || $rider || ($finance && in_array($group, ['pos', 'counter-finance', 'counter-reports'], true))) {
             $branch ??= $user->branch_id;
             abort_unless($branch && Branch::where('company_id', $user->company_id)
                 ->where('status', 'active')->whereKey($branch)->exists(), 403);
