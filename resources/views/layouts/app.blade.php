@@ -95,6 +95,14 @@
             <!-- Navigation Links: Filtered strictly by User Role -->
             <div class="flex-1 overflow-y-auto py-4 px-3 space-y-1 touch-scroll">
                 @if($isAdmin || $isOps || $isAccountant)
+                    <div class="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Courier counter</div>
+                    @if($isAdmin || $isOps)
+                        <a href="{{ route('pos.create') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('pos.create') ? 'bg-cyan-700 text-white' : 'hover:bg-slate-800' }}"><i data-lucide="package-plus" class="w-4 h-4"></i>Courier POS</a>
+                    @endif
+                    <a href="{{ route('pos.sales') }}" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium {{ request()->routeIs('pos.sales', 'pos.show') ? 'bg-cyan-700 text-white' : 'hover:bg-slate-800' }}"><i data-lucide="receipt" class="w-4 h-4"></i>Counter sales</a>
+                @endif
+
+                @if($isAdmin || $isOps || $isAccountant)
                 <div class="px-3 pb-2 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Dashboard & Core</div>
                 
                 <a href="{{ route('dashboard') }}" @click="mobileMenuOpen = false" class="flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('dashboard') ? 'bg-blue-600 text-white shadow' : 'hover:bg-slate-800 hover:text-white' }}">

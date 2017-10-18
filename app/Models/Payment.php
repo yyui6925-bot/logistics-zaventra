@@ -17,6 +17,13 @@ class Payment extends Model
         'payment_date' => 'date',
     ];
 
+    protected $hidden = ['counter_reference', 'counter_request'];
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(User::class)->withTrashed();
+    }
+
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);

@@ -24,9 +24,9 @@ class ShipmentBookingService
     /**
      * Book a new shipment.
      */
-    public function book(array $data, ?int $userId = null): Shipment
+    public function book(array $data, ?int $userId = null, ?array $counterQuote = null): Shipment
     {
-        return DB::transaction(function () use ($data, $userId) {
+        return DB::transaction(function () use ($data, $userId, $counterQuote) {
             $companyId = $data['company_id'];
             Company::lockForUpdate()->findOrFail($companyId);
             $bookingKey = $data['booking_key'] ?? null;
@@ -87,7 +87,7 @@ class ShipmentBookingService
             $codAmount = (float) ($data['cod_amount'] ?? 0);
             $declaredValue = (float) ($data['declared_value'] ?? 0);
 
-            $rates = $this->rateCalculator->calculate(
+            $rates = $counterQuote ?? $this->rateCalculator->calculate(
                 companyId: $companyId,
                 originPin: $data['sender_postal_code'],
                 destinationPin: $data['receiver_postal_code'],
@@ -131,6 +131,10 @@ class ShipmentBookingService
                 'receiver_city' => $data['receiver_city'],
                 'receiver_state' => $data['receiver_state'] ?? null,
                 'receiver_postal_code' => $data['receiver_postal_code'],
+                'sender_country' => $data['sender_country'] ?? null,
+                'receiver_country' => $data['receiver_country'] ?? null,
+                'currency' => $counterQuote['currency'] ?? null,
+                ...($counterQuote ? ['length' => 0, 'width' => 0, 'height' => 0] : []),
                 'content_description' => $data['content_description'] ?? 'General Goods',
                 'pieces_count' => $weightMetrics['pieces_count'],
                 'actual_weight' => $weightMetrics['actual_weight'],
@@ -150,7 +154,7 @@ class ShipmentBookingService
                 'current_location' => $data['sender_city'] ?? 'Origin Booking Office',
                 'delivery_otp' => $deliveryOtp,
                 'special_instructions' => $data['special_instructions'] ?? null,
-                'estimated_delivery_at' => now()->addDays(match ($serviceType) {
+                'estimated_delivery_at' => now()->addDays($counterQuote['eta_days'] ?? match ($serviceType) {
                     'same_day' => 0,
                     'express' => 1,
                     default => 3,

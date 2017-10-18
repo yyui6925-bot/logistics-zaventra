@@ -1,0 +1,189 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Branch;
+use App\Models\Company;
+use App\Models\Invoice;
+use App\Models\Payment;
+use App\Models\Shipment;
+use App\Models\User;
+use Database\Seeders\LocalDemoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class CounterCheckoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['app.demo_password' => 'fictional-test-password']);
+        $this->seed(LocalDemoSeeder::class);
+    }
+
+    public function test_counter_checkout_creates_consistent_shipment_invoice_and_payment(): void
+    {
+        $north = $this->user('north');
+        $this->actingAs($north)->get('/pos')->assertOk()->assertSee('Courier POS');
+        $data = $this->order();
+        $this->post('/pos', $data)->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        $shipment = Shipment::firstOrFail();
+        $payment = Payment::firstOrFail();
+
+        $this->assertEquals($shipment->id, $invoice->counter_shipment_id);
+        $this->assertSame('29.00', $invoice->total_amount);
+        $this->assertSame('29.00', $shipment->total_freight);
+        $this->assertSame('12.30', $invoice->paid_amount);
+        $this->assertSame('16.70', $invoice->outstanding());
+        $this->assertSame('12.30', $payment->amount);
+        $this->assertSame('partial', $shipment->payment_status);
+        $this->assertSame('Sample Islands', $shipment->receiver_country);
+        $this->assertEquals($north->id, $payment->employee_id);
+        $this->assertEquals($shipment->origin_hub_id, $shipment->current_hub_id);
+        $this->assertEquals($this->user('south')->branch_id, $shipment->destinationHub->branch_id);
+        $this->assertSame(3, $invoice->counter_details['eta_days']);
+        $this->assertSame('0.00', $shipment->volumetric_weight);
+
+        $this->post('/pos', $data)->assertRedirect(route('pos.show', $invoice->id));
+        $this->post('/pos', array_replace($data, ['amount_received' => '12.40']))->assertConflict();
+        $this->assertDatabaseCount('shipments', 1);
+        $this->assertDatabaseCount('payments', 1);
+        $this->get('/pos/sales?q='.$shipment->awb_number.'&status=partial')->assertOk()->assertSee('Fictional Sender');
+        $this->get('/pos/sales?q='.$shipment->awb_number.'&csv=1')->assertOk()->assertDownload('counter-sales.csv');
+        $this->get('/shipments/'.$shipment->id)->assertOk();
+        $this->get('/track/'.$shipment->awb_number)->assertOk()->assertDontSee('Fictional Sender')->assertDontSee('Fictional Receiver');
+        $this->get(route('pos.show', $invoice))->assertOk()->assertSee('XTS 16.70');
+        foreach (['invoice', 'receipt', 'waybill', 'label'] as $type) {
+            $this->get(route('pos.document', [$invoice->id, $type]))->assertOk()->assertSee($shipment->awb_number);
+            $this->get(route('pos.document', [$invoice->id, $type, 'pdf' => 1]))
+                ->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertDownload($shipment->awb_number.'-'.$type.'.pdf');
+        }
+    }
+
+    public function test_payments_are_repeatable_and_reversals_append_an_audit_record(): void
+    {
+        $this->actingAs($this->user('north'))->post('/pos', $this->order())->assertRedirect();
+        $invoice = Invoice::firstOrFail();
+        $url = route('pos.payment', $invoice);
+        $payment = ['payment_token' => (string) Str::uuid(), 'amount_received' => '16.70', 'payment_method' => 'cash'];
+        $this->post($url, $payment)->assertRedirect();
+        $this->post($url, $payment)->assertRedirect();
+        $this->assertSame('paid', $invoice->fresh()->payment_status);
+        $this->assertSame('paid', $invoice->counterShipment->fresh()->payment_status);
+        $latest = Payment::latest('id')->firstOrFail();
+        $reverse = route('pos.reverse', [$invoice->id, $latest->id]);
+        $this->post($reverse, ['reason' => 'Card was returned'])->assertForbidden();
+
+        $finance = $this->user('finance');
+        $this->actingAs($finance)->post($reverse, ['reason' => 'Cash returned'])->assertRedirect();
+        $this->post($reverse, ['reason' => 'Cash returned'])->assertRedirect();
+        $this->post($reverse, ['reason' => 'Different reason'])->assertConflict();
+        $this->assertDatabaseCount('payments', 3);
+        $reversal = Payment::where('reverses_id', $latest->id)->firstOrFail();
+        $this->assertEquals($finance->id, $reversal->employee_id);
+        $this->assertSame('-16.70', $reversal->amount);
+        $this->assertSame('partial', $invoice->fresh()->payment_status);
+        $this->assertSame('16.70', $invoice->fresh()->outstanding());
+    }
+
+    public function test_invalid_or_duplicate_payments_leave_no_unpaid_orphaned_booking(): void
+    {
+        $this->actingAs($this->user('north'));
+        $data = $this->order();
+        $this->postJson('/pos', array_replace($data, ['actual_weight' => '0.01']))->assertUnprocessable();
+        $this->postJson('/pos', array_replace($data, ['documents_checked' => 0]))->assertJsonValidationErrors('documents_checked');
+        $this->postJson('/pos', array_replace($data, ['amount_received' => '29.01']))->assertJsonValidationErrors('amount_received');
+        $this->postJson('/pos', array_replace($data, ['reference_no' => null]))->assertJsonValidationErrors('payment_method');
+        $this->assertDatabaseCount('shipments', 0);
+        $this->assertDatabaseCount('invoices', 0);
+        $this->post('/pos', $data)->assertRedirect();
+        $this->postJson('/pos', array_replace($data, ['checkout_token' => (string) Str::uuid(), 'reference_no' => 'fixture-ref']))
+            ->assertJsonValidationErrors('reference_no');
+        $this->assertDatabaseCount('shipments', 1);
+        $this->assertDatabaseCount('invoices', 1);
+        $this->assertDatabaseCount('payments', 1);
+    }
+
+    public function test_a_payment_write_failure_rolls_back_every_checkout_record(): void
+    {
+        $this->actingAs($this->user('north'));
+        $data = $this->order();
+        Payment::creating(fn () => throw new \RuntimeException('Simulated write failure'));
+        $this->postJson('/pos', $data)->assertServerError();
+        foreach (['shipments', 'shipment_packages', 'invoices', 'invoice_items', 'payments'] as $table) {
+            $this->assertDatabaseCount($table, 0);
+        }
+    }
+
+    public function test_counter_records_respect_branch_role_and_company_boundaries(): void
+    {
+        $this->get('/pos')->assertRedirect('/login');
+        $this->actingAs($this->user('north'));
+        $data = $this->order();
+        $this->get('/pos/settings')->assertForbidden();
+        $this->postJson('/pos/quote', array_replace($data, ['branch_id' => $this->user('south')->branch_id]))->assertForbidden();
+        $this->post('/pos', $data)->assertRedirect();
+        $sale = Invoice::firstOrFail();
+        $this->actingAs($this->user('south'))->get(route('pos.show', $sale))->assertNotFound();
+        $this->get(route('pos.document', [$sale->id, 'invoice']))->assertNotFound();
+        $this->get('/pos/sales')->assertOk()->assertDontSee('Fictional Sender');
+        $this->actingAs($this->user('rider'))->get('/pos')->assertForbidden();
+        $other = Company::create(['name' => 'Separate operator', 'code' => 'OTHER']);
+        $actor = User::factory()->create(['company_id' => $other->id, 'role' => 'admin', 'status' => 'active']);
+        $this->actingAs($actor)->get(route('pos.show', $sale))->assertNotFound();
+    }
+
+    public function test_admin_can_update_settings_and_old_quote_cannot_change_the_invoice(): void
+    {
+        $this->actingAs($this->user('north'));
+        $data = $this->order();
+        $admin = $this->user('admin');
+        $settings = $admin->company->settings['courier_pos'];
+        $form = $settings;
+        $form['countries'] = array_values($settings['countries']);
+        foreach (['destinations', 'categories'] as $section) {
+            $form[$section] = array_map(function ($entry) {
+                $entry['documents'] = implode("\n", $entry['documents']);
+
+                return $entry;
+            }, array_values($settings[$section]));
+        }
+        $form['services']['standard']['base'] = '19.40';
+        $this->actingAs($admin)->get('/pos/settings')->assertOk();
+        $this->post('/pos/settings', $form)->assertRedirect();
+        $this->assertDatabaseHas('counter_audit_logs', ['employee_id' => $admin->id, 'event' => 'settings.updated']);
+        $this->actingAs($this->user('north'))->postJson('/pos', $data)->assertConflict();
+        $this->assertDatabaseCount('invoices', 0);
+        $fresh = $this->postJson('/pos/quote', $data)->assertOk()->assertJsonPath('total_freight', '33.40');
+        $this->post('/pos', array_replace($data, ['quote_token' => $fresh->json('fingerprint')]))->assertRedirect();
+        $this->assertSame('33.40', Invoice::firstOrFail()->total_amount);
+    }
+
+    private function user(string $account): User
+    {
+        return User::where('email', $account.'@zaventra.test')->firstOrFail();
+    }
+
+    private function order(): array
+    {
+        $fields = [
+            'branch_id' => Branch::where('code', 'NORTH')->value('id'),
+            'destination_branch_id' => Branch::where('code', 'SOUTH')->value('id'),
+            'category' => 'parcel', 'service_code' => 'standard', 'actual_weight' => '1.25',
+            'checkout_token' => (string) Str::uuid(), 'documents_checked' => 1,
+            'amount_received' => '12.30', 'payment_method' => 'card', 'reference_no' => 'FIXTURE-REF',
+            'content_description' => 'Fictional samples',
+            'sender_name' => 'Fictional Sender', 'sender_phone' => '5550101', 'sender_address' => '1 Sample Road',
+            'sender_city' => 'Northport', 'sender_postal_code' => '10001', 'sender_country' => hash('sha256', 'demo republic'),
+            'receiver_name' => 'Fictional Receiver', 'receiver_phone' => '5550102', 'receiver_address' => '2 Sample Road',
+            'receiver_city' => 'Southwick', 'receiver_postal_code' => '10002', 'receiver_country' => hash('sha256', 'sample islands'),
+        ];
+        $quote = $this->postJson('/pos/quote', $fields)->assertOk()->json();
+
+        return $fields + ['quote_token' => $quote['fingerprint']];
+    }
+}

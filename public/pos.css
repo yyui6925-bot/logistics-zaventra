@@ -1,0 +1,28 @@
+.counter{max-width:1450px;margin:auto;color:#101820;font:14px/1.4 Inter,system-ui,sans-serif}
+.counter-head{background:#101820;color:#fff;border-radius:16px;padding:19px 25px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.counter-brand{font-size:10px;letter-spacing:.19em;color:#9dd4e0;font-weight:700}
+.counter-head h1{font-size:31px;letter-spacing:-.045em;margin:3px 0;font-weight:750}.counter-head p{color:#c6d5df;font-size:13px}
+.counter-head img{width:85px;height:55px;object-fit:cover;border-radius:7px}
+.counter-links{display:flex;gap:18px;align-items:center;padding:11px 3px;font-size:13px;font-weight:650}.counter-links a,.counter-box a{color:#0c6174}.counter-links a:hover,.counter-box a:hover{text-decoration:underline}
+.counter-grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:14px;align-items:start}.counter-left,.counter-right{display:grid;gap:14px}.counter-contacts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.counter-box{background:#fff;border:1px solid #dce7ec;border-radius:13px;padding:14px 17px;min-width:0}
+.counter-box h2{font-size:16px;font-weight:750;letter-spacing:-.015em;margin:0 0 11px}
+.counter-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}.counter-fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}.counter-fields .span{grid-column:span 2}.counter-fields .wide{grid-column:span 3}
+.counter label{display:block;font-size:11px;font-weight:650;color:#415463;margin-bottom:5px}
+.counter input:not([type=checkbox]),.counter select,.counter textarea{margin-top:3px;display:block;width:100%;height:34px;border:1px solid #dce6eb;border-radius:7px;background:#f7fafb;color:#101820;padding:6px 8px;font-size:13px}
+.counter textarea{height:auto;min-height:65px}.counter input:focus,.counter select:focus,.counter textarea:focus{outline:2px solid #70bdcc;outline-offset:1px}
+.counter-summary dl>div,.counter-total,.counter-balance{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.counter-summary dl>div{font-size:12px;margin:5px 0;color:#526371}.counter-summary dd,.counter strong{font-variant-numeric:tabular-nums}
+.counter-total{margin:11px 0 8px;padding:9px 10px;border-radius:7px;background:#eef5f8;font-size:12px;font-weight:700}
+.counter-total strong{font-size:19px;color:#094f61}.counter-docs{border-top:1px solid #e7eff3;padding-top:7px;margin-top:8px}
+.counter-docs h3{font-weight:700;font-size:12px}.counter-docs ul{margin:3px 0 3px 15px;list-style:disc;font-size:11px;color:#536879}
+.counter-check{margin-top:6px}.counter-check[hidden]{display:none}#counter-eta,#counter-error{font-size:11px;color:#536879}#counter-error{color:#a12a28}
+.counter-balance{border-top:1px solid #e7eff3;padding:8px 0;font-size:12px}
+.counter-primary{width:100%;text-align:center;display:inline-block;background:#10596b;color:white!important;padding:8px 12px;border-radius:7px;font-weight:700;border:0;cursor:pointer}
+.counter-primary:disabled{opacity:.45;cursor:default}.counter-alert{background:#fff1ef;color:#983532;border-radius:8px;margin-bottom:12px;padding:10px 15px}
+.counter-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}.counter-table th,.counter-table td{padding:9px 8px;border-bottom:1px solid #e5edf0;vertical-align:top}.counter-table th{background:#eef5f8}
+.counter-toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.counter-toolbar>*{flex:1;min-width:110px}
+.counter-toolbar button{flex:0 0 100px}.counter-setting{margin:12px 0;border:1px solid #e0e9ed;border-radius:9px;padding:12px}.counter-setting legend{font-weight:700;padding:0 5px}
+@media(max-width:1050px){.counter-grid{grid-template-columns:minmax(0,1fr) 270px}.counter-fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}.counter-fields .wide{grid-column:span 1}}
+@media(max-width:790px){.counter-grid,.counter-contacts{grid-template-columns:1fr}.counter-box{overflow:auto}}
+@media print{.counter-links,.counter-toolbar,.counter-head img{display:none}.counter-head{color:#101820;background:white;padding:0;margin-bottom:10px}}

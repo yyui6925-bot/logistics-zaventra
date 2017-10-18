@@ -4,6 +4,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\CodController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\CounterController;
+use App\Http\Controllers\CounterSettingsController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\HubController;
@@ -28,6 +30,18 @@ Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->n
 
 // Authenticated Application Routes
 Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
+    Route::get('/pos', [CounterController::class, 'create'])->name('pos.create');
+    Route::post('/pos/quote', [CounterController::class, 'quote'])->name('pos.quote');
+    Route::post('/pos', [CounterController::class, 'store'])->name('pos.store');
+    Route::get('/pos/sales', [CounterController::class, 'sales'])->name('pos.sales');
+    Route::get('/pos/sales/{id}', [CounterController::class, 'show'])->name('pos.show');
+    Route::get('/pos/sales/{id}/documents/{type}', [CounterController::class, 'document'])->name('pos.document');
+    Route::post('/pos/sales/{id}/payments', [CounterController::class, 'payment'])->name('pos.payment');
+    Route::post('/pos/sales/{id}/payments/{payment}/reverse', [CounterController::class, 'reverse'])->name('pos.reverse');
+    Route::get('/pos/settings', [CounterSettingsController::class, 'edit'])->name('pos-settings.edit');
+    Route::post('/pos/settings', [CounterSettingsController::class, 'update'])->name('pos-settings.update');
+    Route::post('/pos/settings/branches', [CounterSettingsController::class, 'branch'])->name('pos-settings.branch');
+
     // Master Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 

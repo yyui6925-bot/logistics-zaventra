@@ -92,3 +92,11 @@
 - [routes/web.php](routes/web.php)
 - [tests/Feature/ShipmentWorkflowTest.php](tests/Feature/ShipmentWorkflowTest.php)
 - [tests/Feature/WorkspaceSecurityTest.php](tests/Feature/WorkspaceSecurityTest.php)
+
+## Phase 2 — Counter checkout
+
+- Completed the Zaventra-branded counter, manual weight pricing, configurable countries, categories, services, routes, charges, tax, ETA and document requirements.
+- Bookings reuse the AWB and shipment services. The shipment, invoice, line item, and any initial payment commit atomically. Later payments and authorized reversals preserve the history. Sales are the same invoices and payment records, with branch-scoped filters and CSV export.
+- Added A4 invoice and waybill, A4 or thermal receipt, and Code 128 label with browser print and PDF download.
+- Verified 22 tests with 222 assertions, fresh and upgrade SQLite migrations, asset build, and Chrome booking, rate quote, partial and final payment, documents, barcode scan, tracking privacy, and branch access. Physical print and scan hardware await pilot validation.
+- Brand reference: [Zaventra Holdings](https://www.zaventraholdings.com/). Demo currency XTS, tariff, country names, service labels, and checklists are fictional. Commercial licensing remains unresolved.

@@ -42,6 +42,12 @@ class AuthorizeWorkspace
         $merchant = $user->isCustomer();
 
         $allowed = match ($group) {
+            'pos-settings' => $admin,
+            'pos' => match ($name) {
+                'pos.create', 'pos.quote', 'pos.store' => $admin || $operations,
+                'pos.reverse', 'pos.purchase' => $admin || $finance,
+                default => $admin || $operations || $finance,
+            },
             'dashboard' => $admin || $operations || $finance || $rider || $merchant,
             'shipments' => $admin || $operations || ($merchant && $name !== 'shipments.update_status')
                 || ($finance && in_array($name, ['shipments.index', 'shipments.show', 'shipments.invoice'], true)),
@@ -56,7 +62,8 @@ class AuthorizeWorkspace
         abort_unless($allowed, 403);
 
         $branch = $operations || $rider ? $user->branch_id : null;
-        if ($operations || $rider) {
+        if ($operations || $rider || ($finance && $group === 'pos')) {
+            $branch ??= $user->branch_id;
             abort_unless($branch && Branch::where('company_id', $user->company_id)
                 ->where('status', 'active')->whereKey($branch)->exists(), 403);
         }
@@ -77,6 +84,8 @@ class AuthorizeWorkspace
             'branch' => $operations ? $branch : null,
             'customer' => $customer?->id,
             'rider' => $rider ? $user->id : null,
+            'financial_branch' => $finance ? $user->branch_id : null,
+            'is_finance' => $finance,
         ]);
         $this->registerScopes();
 
@@ -118,6 +127,12 @@ class AuthorizeWorkspace
                 }
                 if ($scope['rider'] && in_array($model, [Shipment::class, DeliveryRun::class], true)) {
                     $query->where($column('delivery_agent_id'), $scope['rider']);
+                }
+
+                if ($model === Invoice::class && ($scope['is_finance'] || $scope['branch'])) {
+                    $financialBranch = $scope['branch'] ?? $scope['financial_branch'];
+                    $query->where(fn (Builder $invoices) => $invoices->whereNull($column('counter_shipment_id'))
+                        ->when($financialBranch, fn (Builder $local) => $local->orWhere($column('branch_id'), $financialBranch)));
                 }
 
                 $branch = $scope['branch'];

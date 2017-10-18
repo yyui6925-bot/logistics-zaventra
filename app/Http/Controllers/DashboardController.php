@@ -40,9 +40,9 @@ class DashboardController extends Controller
 
         // 3. Finance & Accounts Role Dashboard
         if ($user && $user->role === 'accountant') {
-            $totalInvoiced = Invoice::where('company_id', $companyId)->sum('total_amount');
-            $paidInvoices = Invoice::where('company_id', $companyId)->where('payment_status', 'paid')->sum('total_amount');
-            $unpaidInvoices = Invoice::where('company_id', $companyId)->where('payment_status', 'unpaid')->sum('total_amount');
+            $totalInvoiced = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->sum('total_amount');
+            $paidInvoices = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->where('payment_status', 'paid')->sum('total_amount');
+            $unpaidInvoices = Invoice::where('company_id', $companyId)->whereNull('counter_shipment_id')->where('payment_status', 'unpaid')->sum('total_amount');
             $totalExpenses = Expense::where('company_id', $companyId)->sum('amount');
             $totalCodCollected = CodCollection::where('company_id', $companyId)->sum('amount');
             $pendingCodDeposit = CodCollection::where('company_id', $companyId)->where('is_deposited_to_branch', false)->sum('amount');
@@ -100,7 +100,7 @@ class DashboardController extends Controller
         $failedCount = (clone $shipmentsQuery)->where('status', 'failed_attempt')->count();
         $rtoCount = (clone $shipmentsQuery)->whereIn('status', ['rto_initiated', 'rto_in_transit', 'rto_delivered'])->count();
 
-        $totalRevenue = (clone $shipmentsQuery)->where('payment_status', 'paid')->sum('total_freight');
+        $totalRevenue = (clone $shipmentsQuery)->whereNull('currency')->where('payment_status', 'paid')->sum('total_freight');
         $totalCodCollected = CodCollection::where('company_id', $companyId)->sum('amount');
         $pendingBranchDeposit = CodCollection::where('company_id', $companyId)->where('is_deposited_to_branch', false)->sum('amount');
 

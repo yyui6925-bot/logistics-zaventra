@@ -9,6 +9,27 @@ use App\Models\RateSlab;
 
 class RateCalculationService
 {
+    public function calculateCounter(array $service, array $destination, int $weight, int $adjustments = 0): array
+    {
+        $included = CounterMoney::minor((string) $service['included']);
+        $step = CounterMoney::minor((string) $service['step']);
+        $steps = intdiv(max(0, $weight - $included) + $step - 1, $step);
+        $freight = CounterMoney::minor((string) $service['base']) + $steps * CounterMoney::minor((string) $service['increment']);
+        $destinationFee = CounterMoney::minor((string) $destination['fee']);
+        $additional = CounterMoney::minor((string) $service['fee']) + $adjustments;
+        $subtotal = $freight + $destinationFee + $additional;
+        $tax = intdiv($subtotal * CounterMoney::minor((string) $service['tax']) + 5000, 10000);
+        if ($subtotal + $tax > 9_999_999_999) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['actual_weight' => 'This quote exceeds the supported invoice amount.']);
+        }
+
+        return array_map(CounterMoney::decimal(...), [
+            'base_freight' => $freight, 'destination_fee' => $destinationFee, 'additional_fee' => $additional,
+            'handling_fee' => $destinationFee + $additional, 'fuel_surcharge' => 0, 'cod_fee' => 0, 'insurance_fee' => 0,
+            'subtotal' => $subtotal, 'gst_tax' => $tax, 'total_freight' => $subtotal + $tax,
+        ]);
+    }
+
     /**
      * Determine shipping zone between origin and destination pincodes.
      */

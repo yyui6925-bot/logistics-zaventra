@@ -57,6 +57,10 @@ class BillingController extends Controller
             ->with(['customer', 'items.shipment'])
             ->findOrFail($id);
 
+        if ($invoice->counter_shipment_id) {
+            return redirect()->route('pos.show', $invoice->id);
+        }
+
         return view('billing.invoice_detail', compact('invoice'));
     }
 

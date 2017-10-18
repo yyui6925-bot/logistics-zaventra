@@ -189,6 +189,12 @@ class ShipmentController extends Controller
         $companyId = auth()->user()->company_id;
         $shipment = Shipment::where('company_id', $companyId)->with(['company', 'customer', 'packages'])->findOrFail($id);
 
+        if ($shipment->currency) {
+            $invoice = \App\Models\Invoice::where('company_id', $companyId)->where('counter_shipment_id', $shipment->id)->firstOrFail();
+
+            return redirect()->route('pos.document', [$invoice->id, 'invoice']);
+        }
+
         return view('shipments.invoice', compact('shipment'));
     }
 
@@ -204,8 +210,9 @@ class ShipmentController extends Controller
         ]);
 
         DB::transaction(function () use ($shipment, $validated): void {
+            \App\Models\Company::lockForUpdate()->findOrFail($shipment->company_id);
             $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
-            abort_unless($shipment->status === 'booked' && $shipment->payment_status !== 'paid', 409, 'Only unpaid booked shipments can be cancelled here.');
+            abort_unless($shipment->status === 'booked' && ! in_array($shipment->payment_status, ['paid', 'partial', 'collected'], true), 409, 'Only unpaid booked shipments can be cancelled here.');
             $this->trackingService->updateStatus(
                 shipment: $shipment,
                 newStatus: 'cancelled',
@@ -214,6 +221,9 @@ class ShipmentController extends Controller
                 description: $validated['description'] ?? null,
                 userId: auth()->id()
             );
+            if ($shipment->currency) {
+                \App\Models\Invoice::where('company_id', $shipment->company_id)->where('counter_shipment_id', $shipment->id)->update(['payment_status' => 'void']);
+            }
         }, 5);
 
         return back()->with('success', 'Shipment cancelled.');
