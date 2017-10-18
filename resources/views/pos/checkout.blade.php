@@ -13,6 +13,11 @@
         <a href="{{ route('pos.sales') }}">Counter sales</a>
         <a href="{{ route('pos.inventory') }}">Parcel inventory & scanner</a>
         @if(auth()->user()->isAdmin()) <a href="{{ route('pos-settings.edit') }}">Counter settings</a> @endif
+        <form method="get" action="{{ route('pos.sales') }}" class="counter-scan-search">
+            <label for="counter-lookup">Barcode lookup</label>
+            <input id="counter-lookup" name="q" autocomplete="off" maxlength="100" required placeholder="Scan or type AWB">
+            <button type="submit">Find</button>
+        </form>
     </nav>
     @if($errors->any())
         <ul class="counter-alert" role="alert">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>

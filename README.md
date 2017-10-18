@@ -1,6 +1,6 @@
 # Zaventra Holdings Courier POS
 
-Laravel application for parcel booking, shipping quotes, labels, hub operations, and courier billing. The development progress document records the status of the POS rollout.
+Laravel application for parcel booking, shipping quotes, labels, hub operations, and courier billing. The [user and operating guide](USER_GUIDE.md) covers checkout, custody, accounts, reports, backups and release requirements. See [development progress](DEVELOPMENT_PROGRESS.md) for verification and checkpoints.
 
 ## Run the local demo on Windows
 
@@ -19,9 +19,11 @@ npm.cmd run build
 php artisan serve --host=127.0.0.1 --port=8002
 ```
 
-Create the environment and database files once per checkout. Open [local login](http://127.0.0.1:8002/login) and sign in as `admin@zaventra.test` using the password you set in the same PowerShell session. The demo also includes `north@zaventra.test`, `south@zaventra.test`, `rider@zaventra.test`, and `finance@zaventra.test`. Use Northport `10001` and Southwick `10002` for a sample shipment. Run `php artisan test` from a second terminal.
+Create the environment and database files once per checkout. Open [local login](http://127.0.0.1:8002/login) and sign in as `admin@zaventra.test` using the password you set in the same PowerShell session. The demo also includes `north@zaventra.test`, `south@zaventra.test`, `rider@zaventra.test`, and `finance@zaventra.test`. Use Northport `10001` and Southwick `10002` for a sample shipment. Run `php artisan test` from a second terminal. For the opt-in MySQL concurrency test, configure a disposable `zaventra_verify` schema, set `DB_CONNECTION=mysql` and `RUN_COUNTER_CONCURRENCY=1`, then run the suite. The concurrency test recreates that specific schema.
 
 The demo seeder requires a local or testing environment and a password of at least 16 characters. Use the demo seeder on an empty local database. Install and production configuration require separately provisioned accounts and current credentials.
+
+For an existing local checkout, run `php artisan migrate` and then `php artisan pos:backfill-ledger`. See the guide for backup and restore steps.
 
 ## License and credits
 

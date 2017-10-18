@@ -16,12 +16,12 @@ class DeliveryAssignmentService
     /**
      * Create Delivery Run Sheet (DRS) and dispatch shipments out for delivery.
      */
-    public function createRunSheet(int $companyId, int $agentId, array $shipmentIds, ?int $branchId = null, ?string $notes = null): DeliveryRun
+    public function createRunSheet(int $companyId, int $agentId, array $shipmentIds, ?int $branchId = null, ?string $notes = null, ?int $dispatcherId = null): DeliveryRun
     {
-        return DB::transaction(function () use ($companyId, $agentId, $shipmentIds, $branchId, $notes) {
+        return DB::transaction(function () use ($companyId, $agentId, $shipmentIds, $branchId, $notes, $dispatcherId) {
             $agent = User::where('company_id', $companyId)->where('role', 'delivery_agent')->where('status', 'active')->findOrFail($agentId);
             abort_if($branchId && $agent->branch_id !== $branchId, 422, 'Select an agent from the run branch.');
-            $runNumber = 'DRS-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4));
+            $runNumber = 'DRS-'.date('Ymd').'-'.strtoupper(substr(uniqid(), -4));
 
             $run = DeliveryRun::create([
                 'company_id' => $companyId,
@@ -36,6 +36,9 @@ class DeliveryAssignmentService
             $shipments = Shipment::where('company_id', $companyId)->whereIn('id', $shipmentIds)->lockForUpdate()->get();
             abort_unless($shipments->count() === count($shipmentIds), 422);
             abort_if($shipments->contains(fn (Shipment $shipment) => ! in_array($shipment->status, ['received_at_hub', 'sorted', 'booked', 'picked_up', 'failed_attempt'], true)), 409);
+            if ($run->branch_id) {
+                abort_if($shipments->contains(fn (Shipment $shipment) => ($shipment->currentHub?->branch_id ?? $shipment->branch_id) !== $run->branch_id), 409, 'A parcel is outside the run branch custody.');
+            }
             $totalCod = 0.0;
             $count = 0;
 
@@ -59,7 +62,7 @@ class DeliveryAssignmentService
                     statusTitle: 'Out for Delivery',
                     location: $shipment->receiver_city,
                     description: "Package is out for delivery with agent {$agent->name} (DRS: {$runNumber}).",
-                    userId: $agent->id
+                    userId: $dispatcherId ?? $agent->id
                 );
             }
 
@@ -71,4 +74,3 @@ class DeliveryAssignmentService
         }, 5);
     }
 }
-

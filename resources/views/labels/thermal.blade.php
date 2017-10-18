@@ -203,14 +203,15 @@
                 <div class="receiver-highlight">{{ $shipment->receiver_name }}</div>
                 <div>{{ $shipment->receiver_address }}</div>
                 <div>{{ $shipment->receiver_city }} {{ $shipment->receiver_state ? ', ' . $shipment->receiver_state : '' }}</div>
-                <div class="receiver-pin">PIN: {{ $shipment->receiver_postal_code }}</div>
+                @if($shipment->receiver_postal_code)<div class="receiver-pin">{{ $shipment->receiver_postal_code }}</div>@endif
+                @if($shipment->receiver_country)<div>{{ $shipment->receiver_country }}</div>@endif
                 <div style="margin-top: 3px; font-weight: bold;">Tel: {{ $shipment->receiver_phone }}</div>
             </div>
 
             <div class="address-box" style="border-top: 1px dashed #666; padding-top: 6px;">
                 <div class="address-title">Return Address (Shipper):</div>
                 <div><strong>{{ $shipment->sender_name }}</strong></div>
-                <div>{{ $shipment->sender_address }}, {{ $shipment->sender_city }} - {{ $shipment->sender_postal_code }}</div>
+                <div>{{ $shipment->sender_address }}, {{ $shipment->sender_city }} {{ $shipment->sender_postal_code }}{{ $shipment->sender_country ? ", ".$shipment->sender_country : "" }}</div>
                 <div>Tel: {{ $shipment->sender_phone }}</div>
             </div>
         </div>

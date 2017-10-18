@@ -15,7 +15,7 @@ class Shipment extends Model
 
     protected $guarded = ['id'];
 
-    protected $hidden = ['delivery_otp', 'booking_key', 'booking_request_hash', 'pod_signature'];
+    protected $hidden = ['delivery_otp', 'secure_delivery_code', 'booking_key', 'booking_request_hash', 'pod_signature'];
 
     protected $casts = [
         'actual_weight' => 'decimal:2',
@@ -34,6 +34,11 @@ class Shipment extends Model
         'delivered_at' => 'datetime',
         'estimated_delivery_at' => 'datetime',
     ];
+
+    public function hashDeliveryCode(string $code): string
+    {
+        return hash_hmac('sha256', $this->id.':'.$code, (string) config('app.key'));
+    }
 
     public function company(): BelongsTo
     {

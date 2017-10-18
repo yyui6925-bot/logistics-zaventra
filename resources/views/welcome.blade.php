@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ config('app.name') }} - Enterprise Courier & Supply Chain Solutions</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite('resources/css/app.css')
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="{{ asset('vendor/lucide-1.83.0.min.js') }}"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased font-sans">
     <!-- Navigation Bar -->

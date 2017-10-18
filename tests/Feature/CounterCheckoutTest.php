@@ -193,6 +193,29 @@ class CounterCheckoutTest extends TestCase
             ->assertSee('Zaventra Counter Demo')->assertSee('Counter invoice')->assertSee('Fictional demonstration');
     }
 
+    public function test_private_delivery_code_is_authorized_and_only_the_hash_is_saved(): void
+    {
+        $this->actingAs($this->user('north'))->post('/pos', $this->order())->assertRedirect();
+        $shipment = Shipment::firstOrFail();
+        $url = route('shipments.issue_code', $shipment->id);
+        $this->assertNull($shipment->delivery_otp);
+        $this->post($url)->assertForbidden();
+        $admin = $this->user('admin');
+        $issue = $this->actingAs($admin)->post($url)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        $code = $issue->viewData('code');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $code);
+        $this->assertSame($shipment->hashDeliveryCode($code), $shipment->fresh()->secure_delivery_code);
+        $this->assertDatabaseHas('counter_audit_logs', ['event'=>'shipment.delivery_code_issued', 'employee_id'=>$admin->id]);
+        $this->get('/track/'.$shipment->awb_number)->assertDontSee($code);
+
+        $rider = $this->user('rider');
+        app(\App\Services\DeliveryAssignmentService::class)->createRunSheet($admin->company_id, $rider->id, [$shipment->id], $rider->branch_id);
+        $delivery = ['shipment_id'=>$shipment->id, 'recipient_name'=>'Fictional Recipient', 'recipient_relation'=>'Self', 'otp_code'=>$code];
+        $this->actingAs($rider)->post('/delivery/record-delivery', $delivery)->assertRedirect();
+        $this->assertSame('delivered', $shipment->fresh()->status);
+        $this->assertNull($shipment->fresh()->secure_delivery_code);
+    }
+
     private function user(string $account): User
     {
         return User::where('email', $account.'@zaventra.test')->firstOrFail();

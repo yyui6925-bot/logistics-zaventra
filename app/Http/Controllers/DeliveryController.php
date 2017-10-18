@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\DeliveryAssignmentService;
 use App\Services\DeliveryProofService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 class DeliveryController extends Controller
 {
@@ -64,7 +65,8 @@ class DeliveryController extends Controller
             agentId: $validated['delivery_agent_id'],
             shipmentIds: $validated['shipment_ids'],
             branchId: $validated['branch_id'] ?? null,
-            notes: $validated['notes'] ?? null
+            notes: $validated['notes'] ?? null,
+            dispatcherId: auth()->id()
         );
 
         return redirect()->route('delivery.show', $run->id)
@@ -121,6 +123,8 @@ class DeliveryController extends Controller
         ]);
 
         $shipment = Shipment::findOrFail($validated['shipment_id']);
+        $attempts = 'delivery-verification:'.auth()->id().':'.$shipment->id;
+        abort_if(RateLimiter::tooManyAttempts($attempts, 5), 429, 'Please wait before attempting another code.');
 
         try {
             $proof = $this->proofService->deliver(
@@ -133,8 +137,12 @@ class DeliveryController extends Controller
                 codPaymentMethod: $validated['payment_method'] ?? 'cash'
             );
 
+            RateLimiter::clear($attempts);
+
             return back()->with('success', "Delivery completed for AWB {$shipment->awb_number}!");
         } catch (\InvalidArgumentException $e) {
+            RateLimiter::hit($attempts, 900);
+
             return back()->with('error', $e->getMessage());
         }
     }
@@ -159,4 +167,3 @@ class DeliveryController extends Controller
         return back()->with('warning', "Failed delivery recorded for AWB {$shipment->awb_number}.");
     }
 }
-

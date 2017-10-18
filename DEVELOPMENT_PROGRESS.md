@@ -1,5 +1,7 @@
 # Development progress
 
+The active branch is the Phase 6 verification checkout. Local acceptance uses fictional data. Commercial licensing, production security sign-off, physical hardware validation and client acceptance remain release gates.
+
 ## Phase 1
 
 - Completed implementation of authenticated route permissions, company and branch isolation, merchant ownership, rider assignment checks, sign-in throttling, and the removal of passwordless demo login.
@@ -10,7 +12,7 @@
 - Access currently gives finance users company-wide billing and COD access. Branch operators work within their assigned branch, with scoped access to parcels in branch custody. Confirm these permissions before rollout.
 - Browser smoke and automated checks are recorded below.
 
-## Pending development
+## Phase 1 handoff — historical
 
 1. Dedicated POS checkout and persisted payments, tender methods, receipts, refunds, cashier close, and configurable ETA.
 2. Branch and staff administration, auditable scan-out and scan-in, and reconciled inter-branch transfers and stock views.
@@ -121,3 +123,12 @@
 - Financial figures keep currencies separate. Outstanding balances are calculated at period end; operating P&L uses posted revenue and expense entries excluding tax and tender transfers.
 - Added customizable print headings, footer, address and logo with admin-only access and audit. New invoices snapshot their print profile. Postal codes are optional for addresses that do not use them.
 - Verified 27 tests with 299 assertions on SQLite and MySQL 8.4. Chrome verified monthly and daily reports, CSV download metadata, settings and staff pages.
+
+## Phase 6 — Final local acceptance and release preparation
+
+- Added audited, manager-issued delivery codes. New counter codes are hashed, absent from public tracking and cleared on successful use. Delivery verification attempts are limited.
+- Built Tailwind, Alpine and Chart.js from locked local packages and pinned the existing Lucide asset locally with its license. The browser acceptance run blocked all external HTTPS requests and completed successfully.
+- Final SQLite suite: 28 passed with 313 assertions. The MySQL-only concurrency case was skipped on SQLite by design. Final MySQL 8.4.13 suite: all 29 passed with 327 assertions. Four concurrent workers submitted two distinct booking tokens twice each, resulting in two AWBs, two invoices, two payments, and four balanced journal entries.
+- Chrome on MySQL verified booking, weight/ETA/checklist, split counter payment, printable documents and barcode, sales, branch separation, inbound and outbound scan, destination receipt, monthly reports and the ledger. Previous phase Chrome runs verified purchases, supplier payments, operating expenses, reports and settings.
+- MySQL dump and restore rehearsal matched the source shipment, invoice and receipt totals, custody, and journal counts in a separate schema. See [user and operating guide](USER_GUIDE.md) for installation, backup, restore and release preparation.
+- Local demo uses fictional information. Keep commercial release on hold pending the original upstream license and notice, client rules and acceptance, final security sign-off, and physical scanner/printer tests.

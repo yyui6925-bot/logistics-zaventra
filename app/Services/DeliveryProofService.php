@@ -44,10 +44,15 @@ class DeliveryProofService
             if ($shipment->status !== 'out_for_delivery') {
                 throw new InvalidArgumentException('This shipment is not out for delivery.');
             }
-            if (! $enteredOtp || ! $shipment->delivery_otp || ! hash_equals($shipment->delivery_otp, $enteredOtp)) {
+            $verified = $enteredOtp && ($shipment->secure_delivery_code
+                ? hash_equals($shipment->secure_delivery_code, $shipment->hashDeliveryCode($enteredOtp))
+                : ($shipment->delivery_otp && hash_equals($shipment->delivery_otp, $enteredOtp)));
+            if (! $verified) {
                 throw new InvalidArgumentException('Invalid delivery OTP entered.');
             }
             $shipment->otp_verified_at = now();
+            $shipment->secure_delivery_code = null;
+            $shipment->delivery_otp = null;
 
             // Update shipment
             $shipment->recipient_name = $recipientName;
@@ -189,4 +194,3 @@ class DeliveryProofService
         }, 5);
     }
 }
-

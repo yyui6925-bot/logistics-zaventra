@@ -200,6 +200,11 @@
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
                 <h3 class="font-bold text-slate-900 text-sm">Operational Status Action</h3>
 
+                @if((auth()->user()->isAdmin() || in_array(auth()->user()->role, ['branch_manager','hub_manager'], true)) && in_array($shipment->status, ['booked','picked_up','received_at_hub','sorted','bagged','in_transit','out_for_delivery','failed_attempt'], true))
+                <form action="{{ route('shipments.issue_code', $shipment->id) }}" method="post" target="_blank" class="mb-4">@csrf
+                    <button type="submit" class="px-3 py-2 rounded bg-slate-900 text-white text-xs">Issue private delivery code</button>
+                </form>
+                @endif
                 @if(auth()->user()->isAdmin() || in_array(auth()->user()->role, ['operations', 'hub_manager', 'branch_manager'], true))
                 <form action="{{ route('shipments.update_status', $shipment->id) }}" method="POST" class="space-y-3 text-xs">
                     @csrf

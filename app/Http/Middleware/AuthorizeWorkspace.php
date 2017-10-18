@@ -54,8 +54,9 @@ class AuthorizeWorkspace
                 default => $admin || $operations || $finance,
             },
             'dashboard' => $admin || $operations || $finance || $rider || $merchant,
-            'shipments' => $admin || $operations || ($merchant && $name !== 'shipments.update_status')
-                || ($finance && in_array($name, ['shipments.index', 'shipments.show', 'shipments.invoice'], true)),
+            'shipments' => $name === 'shipments.issue_code' ? ($admin || in_array($user->role, ['branch_manager', 'hub_manager'], true))
+                : ($admin || $operations || ($merchant && $name !== 'shipments.update_status')
+                || ($finance && in_array($name, ['shipments.index', 'shipments.show', 'shipments.invoice'], true))),
             'customers' => $admin || $operations || $finance,
             'pickups', 'hubs', 'manifests', 'rto' => $admin || $operations,
             'delivery' => str_starts_with($name, 'delivery.record_') ? $rider : ($admin || $operations),

@@ -76,6 +76,8 @@ Route::middleware(['auth', AuthorizeWorkspace::class])->group(function () {
     Route::get('/shipments/{id}/invoice', [ShipmentController::class, 'invoice'])->name('shipments.invoice');
     Route::post('/shipments/{id}/status', [ShipmentController::class, 'updateStatus'])->name('shipments.update_status');
 
+    Route::post('/shipments/{id}/delivery-code', [ShipmentController::class, 'issueDeliveryCode'])->middleware('throttle:10,1')->name('shipments.issue_code');
+
     // Pickup Operations
     Route::get('/pickups', [PickupController::class, 'index'])->name('pickups.index');
     Route::get('/pickups/create', [PickupController::class, 'create'])->name('pickups.create');

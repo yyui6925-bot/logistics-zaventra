@@ -152,7 +152,7 @@ class ShipmentBookingService
                 'payment_status' => 'pending',
                 'status' => 'booked',
                 'current_location' => $data['sender_city'] ?? 'Origin Booking Office',
-                'delivery_otp' => $deliveryOtp,
+                'delivery_otp' => $counterQuote ? null : $deliveryOtp,
                 'special_instructions' => $data['special_instructions'] ?? null,
                 'estimated_delivery_at' => now()->addDays($counterQuote['eta_days'] ?? match ($serviceType) {
                     'same_day' => 0,

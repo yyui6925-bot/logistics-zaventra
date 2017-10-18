@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\Company;
 use App\Models\Customer;
 use App\Models\Hub;
+use App\Models\Invoice;
 use App\Models\PostalCode;
 use App\Models\Shipment;
+use App\Services\CounterLedgerService;
+use App\Services\CounterMoney;
 use App\Services\RateCalculationService;
 use App\Services\ShipmentBookingService;
 use App\Services\ShipmentTrackingService;
@@ -190,12 +194,32 @@ class ShipmentController extends Controller
         $shipment = Shipment::where('company_id', $companyId)->with(['company', 'customer', 'packages'])->findOrFail($id);
 
         if ($shipment->currency) {
-            $invoice = \App\Models\Invoice::where('company_id', $companyId)->where('counter_shipment_id', $shipment->id)->firstOrFail();
+            $invoice = Invoice::where('company_id', $companyId)->where('counter_shipment_id', $shipment->id)->firstOrFail();
 
             return redirect()->route('pos.document', [$invoice->id, 'invoice']);
         }
 
         return view('shipments.invoice', compact('shipment'));
+    }
+
+    public function issueDeliveryCode(Request $request, int $id)
+    {
+        $actor = $request->user();
+        [$shipment, $code] = DB::transaction(function () use ($actor, $id): array {
+            $shipment = Shipment::where('company_id', $actor->company_id)->lockForUpdate()->findOrFail($id);
+            abort_unless(in_array($shipment->status, ['booked', 'picked_up', 'received_at_hub', 'sorted', 'bagged', 'in_transit', 'out_for_delivery', 'failed_attempt'], true), 409);
+            $code = (string) random_int(100000, 999999);
+            $shipment->update(['secure_delivery_code' => $shipment->hashDeliveryCode($code), 'delivery_otp' => null]);
+            DB::table('counter_audit_logs')->insert([
+                'company_id' => $actor->company_id, 'employee_id' => $actor->id, 'event' => 'shipment.delivery_code_issued',
+                'details' => json_encode(['shipment_id' => $shipment->id, 'branch_id' => $actor->branch_id], JSON_THROW_ON_ERROR),
+                'created_at' => now(),
+            ]);
+
+            return [$shipment, $code];
+        }, 5);
+
+        return response()->view('pos.delivery-code', compact('shipment', 'code'))->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function updateStatus(Request $request, $id)
@@ -210,7 +234,7 @@ class ShipmentController extends Controller
         ]);
 
         DB::transaction(function () use ($shipment, $validated): void {
-            \App\Models\Company::lockForUpdate()->findOrFail($shipment->company_id);
+            Company::lockForUpdate()->findOrFail($shipment->company_id);
             $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
             abort_unless($shipment->status === 'booked' && ! in_array($shipment->payment_status, ['paid', 'partial', 'collected'], true), 409, 'Only unpaid booked shipments can be cancelled here.');
             $this->trackingService->updateStatus(
@@ -222,10 +246,10 @@ class ShipmentController extends Controller
                 userId: auth()->id()
             );
             if ($shipment->currency) {
-                $invoice = \App\Models\Invoice::where('company_id', $shipment->company_id)->where('counter_shipment_id', $shipment->id)->firstOrFail();
+                $invoice = Invoice::where('company_id', $shipment->company_id)->where('counter_shipment_id', $shipment->id)->firstOrFail();
                 $invoice->update(['payment_status' => 'void']);
-                app(\App\Services\CounterLedgerService::class)->post($shipment->company_id, $invoice->branch_id, $invoice->currency, 'pos_void',
-                    $invoice->id, \App\Services\CounterMoney::minor($invoice->total_amount), tax: \App\Services\CounterMoney::minor($invoice->tax_amount));
+                app(CounterLedgerService::class)->post($shipment->company_id, $invoice->branch_id, $invoice->currency, 'pos_void',
+                    $invoice->id, CounterMoney::minor($invoice->total_amount), tax: CounterMoney::minor($invoice->tax_amount));
             }
         }, 5);
 
