@@ -153,3 +153,12 @@ The active branch is the Phase 6 verification checkout. Local acceptance uses fi
 - Final configured SQLite suite: 30 passed with 348 assertions. The opt-in MySQL concurrency test was skipped because no MySQL verification schema is configured. Blade compilation, SQLite integrity checks and foreign-key checks passed. The final browser network audit contained no HTTP 500 responses; intentional malformed-route probes returned 404.
 - The existing main demo database had four pending additive migrations. A consistent backup was saved to `storage/app/private/main-demo-before-migrations-20261129.sqlite`, then the migrations were applied without resetting or deleting data. The migrated database reports `integrity_check = ok` with no foreign-key violations, and the main demo remains available at `http://127.0.0.1:8004/login`.
 - Release gates remain unchanged: upstream license and copyright verification, commercial licensing, client business rules and acceptance, physical scanner/printer testing, final security review, and an Ubuntu VPS rehearsal.
+
+## Phase 6 follow-up — Vercel testing deployment (2026-11-29)
+
+- Added the official Vercel container path for the existing Laravel app: FrankenPHP/Caddy, production Composer dependencies, a locked Node/Vite asset build, PHP MySQL/PDF/barcode extensions, writable runtime directories and database-backed sessions/cache.
+- Added `Dockerfile`, `Caddyfile`, `vercel.json`, `.dockerignore` and `.vercelignore`. Both ignore files exclude environment files, local SQLite databases, demo backups, logs, compiled local caches, `vendor` and `node_modules` from deployment contexts.
+- Added environment-controlled trusted proxy handling for Vercel's HTTPS proxy path. Proxies remain untrusted by default outside the container configuration.
+- Documented a preview-only Vercel runbook in `DEPLOYMENT.md`: external MySQL, separate migrations, fictional local-environment seeding, stable preview keys, secure cookies, synchronous testing queues, ephemeral filesystem limits and no commercial production deployment.
+- Validation passed: Vite production build, PHP syntax, `vercel.json` parsing, 85 application routes, Blade compilation, whitespace checks and the full SQLite suite (30 passed, 348 assertions, 1 MySQL-only test skipped).
+- No Vercel deployment was made. The CLI is logged out, Docker is not installed locally, and no external preview MySQL database is configured. No local database, backup, environment secret or credential was uploaded. The local demo and VPS deployment materials remain unchanged.

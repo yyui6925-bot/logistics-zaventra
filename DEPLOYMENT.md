@@ -541,3 +541,82 @@ If an update failed before maintenance, the old release remains available. If ma
 - Branch authorization and public tracking privacy pass with fictional data. Confirm demo credentials fail on production and no demo seeders ran there. Confirm there is only the first authorized admin before provisioning staff.
 - The client confirms tariffs and surcharges across dedicated and legacy booking workflows, delivery estimates, documentation rules, taxes and currency, payment permissions and counter hardware. Operations verify a charge, partial receipt and reversal against the invoice and sales report.
 - A backup successfully restores to an isolated system. The responsible operator receives or checks failed-service and certificate alerts and can access the recovery records.
+
+## 10. Vercel testing preview
+
+Vercel is suitable here only as a **testing preview**, not as the commercial production host. The checked-in `Dockerfile`, `Caddyfile`, `vercel.json`, `.dockerignore` and `.vercelignore` use Vercel's container-backed Function runtime with FrankenPHP. The image installs production Composer dependencies, builds the locked frontend assets and exposes only Laravel's `public` directory.
+
+Do not use Vercel's drag-and-drop file deployment with the local project folder. It can upload the local SQLite database, demo backup, logs, `vendor` and other workstation files. Import the Git repository or run the Vercel CLI from the repository root so `.vercelignore` is applied. Never upload `.env`, the SQLite database or the `storage/app/private` backup.
+
+### Runtime requirements and limits
+
+- Provision a separate, empty external MySQL database that accepts connections from Vercel. Vercel's container filesystem is ephemeral; SQLite, local sessions, local cache, local queues and uploaded files are not durable or shared between instances.
+- The container defaults to MySQL, database-backed sessions/cache, synchronous queue execution, secure cookies, stderr logging and trusted Vercel proxy headers. The synchronous queue is for testing only. Background workers and the in-process scheduler are not provided by this deployment.
+- Uploads use the local disk and can disappear when an instance is recycled. Configure the existing S3-compatible disk with durable object storage before testing workflows that must retain uploaded files.
+- Use a dedicated preview database, runtime database user and stable preview `APP_KEY`. Do not reuse the local demo key or any production key. Keep `APP_DEBUG=false` even on the preview.
+
+### Preview environment variables
+
+Add these in the Vercel project settings or with `vercel env add`. Add secret values through the CLI prompt or Vercel dashboard, never in chat, source control or `vercel.json`.
+
+| Variable | Preview value |
+| --- | --- |
+| `APP_NAME` | `Zaventra Holdings` |
+| `APP_ENV` | `local` only while seeding fictional demo data; otherwise `production` |
+| `APP_DEBUG` | `false` |
+| `APP_KEY` | A newly generated, stable key for this preview |
+| `APP_URL` | The exact preview HTTPS URL, added after the first deployment |
+| `TRUSTED_PROXIES` | `*` for the Vercel proxy path only |
+| `DB_CONNECTION` | `mysql` |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE` | External preview MySQL endpoint and empty database |
+| `DB_USERNAME`, `DB_PASSWORD` | Dedicated preview runtime database credentials |
+| `SESSION_DRIVER` | `database` |
+| `CACHE_STORE` | `database` |
+| `QUEUE_CONNECTION` | `sync` |
+| `SESSION_SECURE_COOKIE` | `true` |
+| `FILESYSTEM_DISK` | `local` for ephemeral tests, or `s3` after object storage is configured |
+| `MAIL_MAILER` | `log` |
+| `LOG_CHANNEL` | `stderr` |
+| `DEMO_PASSWORD` | Optional fictional preview password of at least 16 characters; omit outside the disposable preview |
+
+Generate a new application key without writing it to the project `.env`:
+
+```bash
+php artisan key:generate --show
+```
+
+### Migrate and seed the preview database
+
+Run migrations from a trusted workstation or CI job against the external preview database, not from container startup. Pull the preview variables into an ignored local file, export them only for the command session, and remove the file afterward.
+
+```bash
+cd /path/to/logistics-zaventra
+npx vercel@latest login
+npx vercel@latest link
+npx vercel@latest env pull .env.vercel.local --environment=preview
+
+set -a
+source .env.vercel.local
+set +a
+
+php artisan migrate --force
+# Only for a dedicated fictional preview with APP_ENV=local and DEMO_PASSWORD set:
+php artisan db:seed --class=LocalDemoSeeder --force
+
+rm .env.vercel.local
+unset APP_KEY DB_PASSWORD DEMO_PASSWORD
+```
+
+`LocalDemoSeeder` creates fictional accounts at `@zaventra.test` and is guarded against non-local/non-testing environments. Never run it against a shared or commercial database. The VPS-specific `pos:provision-admin` and `pos:seed-staging` guards intentionally expect the private VPS configuration and are not used for the external Vercel preview.
+
+### Deploy and verify
+
+Import the repository in Vercel with the project root at the Laravel root, or use the CLI. Do not choose a static Laravel preset and do not override the container entrypoint. The first deployment can run without `APP_URL`; add the assigned HTTPS URL and redeploy.
+
+```bash
+npx vercel@latest deploy
+```
+
+This creates a Preview Deployment. Do not add `--prod` unless a separate commercial production approval and all release gates are complete. After setting `APP_URL`, check `/up`, `/`, `/login` and `/track`, then run the authenticated booking, barcode/document, scanning, finance, CSV export and HTTP 500 smoke tests using fictional data. Keep the local demo and all VPS deployment assets unchanged.
+
+[Vercel Laravel container guide](https://vercel.com/kb/guide/laravel-php-with-docker) · [Vercel limits](https://vercel.com/docs/limits)
