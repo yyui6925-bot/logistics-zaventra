@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In - {{ config('app.name') }}</title>
     @vite('resources/css/app.css')
-    <script src="{{ asset('vendor/lucide-1.83.0.min.js') }}"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
     <div class="max-w-md w-full">

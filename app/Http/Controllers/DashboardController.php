@@ -67,15 +67,23 @@ class DashboardController extends Controller
         // 4. Operations & Hub Manager Dashboard
         if ($user && in_array($user->role, ['operations', 'hub_manager', 'branch_manager'])) {
             $pendingPickups = PickupRequest::where('company_id', $companyId)->where('status', 'pending')->count();
-            $atHubCount = (clone $shipmentsQuery)->whereIn('status', ['received_at_hub', 'sorted', 'bagged'])->count();
-            $inTransitCount = (clone $shipmentsQuery)->where('status', 'in_transit')->count();
-            $outForDeliveryCount = (clone $shipmentsQuery)->where('status', 'out_for_delivery')->count();
-            $deliveredToday = (clone $shipmentsQuery)->where('status', 'delivered')->whereDate('delivered_at', today())->count();
-            $failedAttempts = (clone $shipmentsQuery)->where('status', 'failed_attempt')->count();
+            $shipmentStats = (clone $shipmentsQuery)
+                ->selectRaw('COUNT(*) as total')
+                ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('received_at_hub', 'sorted', 'bagged') THEN 1 ELSE 0 END), 0) as at_hub")
+                ->selectRaw("COALESCE(SUM(CASE WHEN status = 'in_transit' THEN 1 ELSE 0 END), 0) as in_transit")
+                ->selectRaw("COALESCE(SUM(CASE WHEN status = 'out_for_delivery' THEN 1 ELSE 0 END), 0) as out_for_delivery")
+                ->selectRaw("COALESCE(SUM(CASE WHEN status = 'delivered' AND delivered_at >= ? AND delivered_at < ? THEN 1 ELSE 0 END), 0) as delivered_today", [today()->startOfDay(), today()->addDay()->startOfDay()])
+                ->selectRaw("COALESCE(SUM(CASE WHEN status = 'failed_attempt' THEN 1 ELSE 0 END), 0) as failed_attempts")
+                ->first();
+
+            $atHubCount = (int) $shipmentStats->at_hub;
+            $inTransitCount = (int) $shipmentStats->in_transit;
+            $outForDeliveryCount = (int) $shipmentStats->out_for_delivery;
+            $deliveredToday = (int) $shipmentStats->delivered_today;
+            $failedAttempts = (int) $shipmentStats->failed_attempts;
 
             $activeManifests = Manifest::where('company_id', $companyId)->whereIn('status', ['draft', 'dispatched'])->with(['sourceHub', 'destinationHub'])->latest()->take(5)->get();
             $recentInboundScans = HubScan::with(['hub', 'shipment'])->latest()->take(6)->get();
-            $recentShipments = (clone $shipmentsQuery)->latest()->take(8)->get();
 
             return view('dashboard.operations', compact(
                 'pendingPickups',
@@ -85,36 +93,48 @@ class DashboardController extends Controller
                 'deliveredToday',
                 'failedAttempts',
                 'activeManifests',
-                'recentInboundScans',
-                'recentShipments'
+                'recentInboundScans'
             ));
         }
 
         // 5. System Administrator Master Dashboard (Default)
-        $totalShipments = (clone $shipmentsQuery)->count();
-        $bookedCount = (clone $shipmentsQuery)->where('status', 'booked')->count();
-        $pickedUpCount = (clone $shipmentsQuery)->where('status', 'picked_up')->count();
-        $inTransitCount = (clone $shipmentsQuery)->whereIn('status', ['in_transit', 'received_at_hub', 'sorted', 'bagged', 'dispatched'])->count();
-        $outForDeliveryCount = (clone $shipmentsQuery)->where('status', 'out_for_delivery')->count();
-        $deliveredCount = (clone $shipmentsQuery)->where('status', 'delivered')->count();
-        $failedCount = (clone $shipmentsQuery)->where('status', 'failed_attempt')->count();
-        $rtoCount = (clone $shipmentsQuery)->whereIn('status', ['rto_initiated', 'rto_in_transit', 'rto_delivered'])->count();
+        $shipmentStats = (clone $shipmentsQuery)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'booked' THEN 1 ELSE 0 END), 0) as booked")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'picked_up' THEN 1 ELSE 0 END), 0) as picked_up")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('in_transit', 'received_at_hub', 'sorted', 'bagged', 'dispatched') THEN 1 ELSE 0 END), 0) as in_transit")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'out_for_delivery' THEN 1 ELSE 0 END), 0) as out_for_delivery")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END), 0) as delivered")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'failed_attempt' THEN 1 ELSE 0 END), 0) as failed")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status IN ('rto_initiated', 'rto_in_transit', 'rto_delivered') THEN 1 ELSE 0 END), 0) as rto")
+            ->selectRaw("COALESCE(SUM(CASE WHEN currency IS NULL AND payment_status = 'paid' THEN total_freight ELSE 0 END), 0) as revenue")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'delivered' AND delivered_at IS NOT NULL AND estimated_delivery_at IS NOT NULL THEN 1 ELSE 0 END), 0) as measurable_deliveries")
+            ->selectRaw("COALESCE(SUM(CASE WHEN status = 'delivered' AND delivered_at IS NOT NULL AND estimated_delivery_at IS NOT NULL AND delivered_at <= estimated_delivery_at THEN 1 ELSE 0 END), 0) as on_time_deliveries")
+            ->first();
 
-        $totalRevenue = (clone $shipmentsQuery)->whereNull('currency')->where('payment_status', 'paid')->sum('total_freight');
-        $totalCodCollected = CodCollection::where('company_id', $companyId)->sum('amount');
-        $pendingBranchDeposit = CodCollection::where('company_id', $companyId)->where('is_deposited_to_branch', false)->sum('amount');
+        $totalShipments = (int) $shipmentStats->total;
+        $bookedCount = (int) $shipmentStats->booked;
+        $pickedUpCount = (int) $shipmentStats->picked_up;
+        $inTransitCount = (int) $shipmentStats->in_transit;
+        $outForDeliveryCount = (int) $shipmentStats->out_for_delivery;
+        $deliveredCount = (int) $shipmentStats->delivered;
+        $failedCount = (int) $shipmentStats->failed;
+        $rtoCount = (int) $shipmentStats->rto;
+        $totalRevenue = $shipmentStats->revenue;
 
-        $estimatedDeliveries = (clone $shipmentsQuery)->where('status', 'delivered')
-            ->whereNotNull('delivered_at')->whereNotNull('estimated_delivery_at');
-        $measurableDeliveries = (clone $estimatedDeliveries)->count();
+        $codStats = CodCollection::where('company_id', $companyId)
+            ->selectRaw('COALESCE(SUM(amount), 0) as total')
+            ->selectRaw('COALESCE(SUM(CASE WHEN is_deposited_to_branch = 0 THEN amount ELSE 0 END), 0) as pending')
+            ->first();
+        $totalCodCollected = $codStats->total;
+        $pendingBranchDeposit = $codStats->pending;
+
+        $measurableDeliveries = (int) $shipmentStats->measurable_deliveries;
         $deliverySuccessRate = $measurableDeliveries
-            ? round($estimatedDeliveries->whereColumn('delivered_at', '<=', 'estimated_delivery_at')->count() * 100 / $measurableDeliveries, 1)
+            ? round((int) $shipmentStats->on_time_deliveries * 100 / $measurableDeliveries, 1)
             : null;
 
-        $recentShipments = (clone $shipmentsQuery)->with(['customer', 'branch', 'originHub', 'destinationHub'])
-            ->latest()
-            ->take(8)
-            ->get();
+        $recentShipments = (clone $shipmentsQuery)->latest()->take(8)->get();
 
         $branches = Branch::where('company_id', $companyId)->get();
         $hubs = Hub::where('company_id', $companyId)->get();

@@ -6,7 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Operations Portal') - {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <script src="{{ asset('vendor/lucide-1.83.0.min.js') }}"></script>
+    <script defer src="{{ asset('vendor/lucide-1.83.0.min.js') }}"></script>
     <style>
         [x-cloak] { display: none !important; }
         @media print {

@@ -38,6 +38,57 @@ class WorkspaceSecurityTest extends TestCase
         $this->actingAs($admin)->get('/dashboard')->assertForbidden();
     }
 
+    public function test_admin_dashboard_aggregates_respect_the_branch_filter(): void
+    {
+        $admin = $this->user('admin');
+        $otherBranch = $this->user('south')->branch_id;
+        $shipment = [
+            'company_id' => $admin->company_id,
+            'sender_name' => 'Fictional Sender',
+            'sender_phone' => '5550101',
+            'sender_address' => '1 Sample Lane',
+            'sender_city' => 'Northport',
+            'sender_postal_code' => '10001',
+            'receiver_name' => 'Fictional Recipient',
+            'receiver_phone' => '5550102',
+            'receiver_address' => '2 Sample Lane',
+            'receiver_city' => 'Southwick',
+            'receiver_postal_code' => '10002',
+            'payment_status' => 'paid',
+        ];
+
+        Shipment::create($shipment + [
+            'awb_number' => 'DASHBOARD-NORTH',
+            'branch_id' => $admin->branch_id,
+            'status' => 'booked',
+            'total_freight' => 100,
+        ]);
+        Shipment::create($shipment + [
+            'awb_number' => 'DASHBOARD-SOUTH',
+            'branch_id' => $otherBranch,
+            'status' => 'delivered',
+            'total_freight' => 250,
+            'delivered_at' => now()->subHour(),
+            'estimated_delivery_at' => now()->addHour(),
+        ]);
+
+        $this->actingAs($admin)->get('/dashboard')
+            ->assertOk()
+            ->assertViewHas('totalShipments', 2)
+            ->assertViewHas('bookedCount', 1)
+            ->assertViewHas('deliveredCount', 1)
+            ->assertViewHas('deliverySuccessRate', 100.0)
+            ->assertViewHas('totalRevenue', fn ($value) => (float) $value === 350.0);
+
+        $this->get('/dashboard?branch_id='.$admin->branch_id)
+            ->assertOk()
+            ->assertViewHas('totalShipments', 1)
+            ->assertViewHas('bookedCount', 1)
+            ->assertViewHas('deliveredCount', 0)
+            ->assertViewHas('deliverySuccessRate', null)
+            ->assertViewHas('totalRevenue', fn ($value) => (float) $value === 100.0);
+    }
+
     public function test_booking_retries_use_the_same_awb_and_skip_an_occupied_sequence(): void
     {
         $operator = $this->user('north');

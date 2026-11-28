@@ -592,6 +592,8 @@ The disposable preview uses TiDB Cloud Starter in AWS Tokyo (`ap-northeast-1`). 
 
 TiDB is the preview fallback only. The local demo and commercial VPS target remain MySQL 8.4. Review TiDB quotas, DDL behavior, backups and data residency before retaining any preview data.
 
+`vercel.json` pins the Preview runtime to `hnd1` (Tokyo) so the application and TiDB execute in the same region. The build machine can remain in `iad1`; confirm runtime placement through `X-Vercel-Id` or the deployment's build/resource details.
+
 ### Migrate and seed the preview database
 
 Run migrations once from a trusted workstation or CI job that can reach the external preview database. Do not run them from container startup or as a startup background process: Vercel has an approximately 30-second startup window and can terminate an idle container after roughly 37 seconds. TiDB DDL can exceed those limits.
@@ -628,6 +630,6 @@ Always pass `--environment=preview`; project defaults can otherwise select Produ
 
 This creates a Preview Deployment. After setting `APP_URL`, check `/up`, `/`, `/login` and `/track`, then run the authenticated booking, barcode/document, scanning, finance, CSV export and HTTP 500 smoke tests using fictional data. Keep the local demo and all VPS deployment assets unchanged.
 
-The verified TiDB-backed Preview is `https://logistics-zaventra-53jdgifdr-gkaka2182-4460s-projects.vercel.app` (deployment `dpl_559fvKcRDw7BLT5xRQ59w4gZTkSD`). It runs with `APP_ENV=production`; the temporary demo-password Secret and all migration recovery code have been removed. Deployment Protection remains enabled.
+The verified TiDB-backed Preview is `https://logistics-zaventra-px52pu17f-gkaka2182-4460s-projects.vercel.app` (deployment `dpl_4yDfwLvMvSzyYLQiupv1mP5StYSg`). It runs in `hnd1` with `APP_ENV=production`; the temporary demo-password Secret and all migration recovery code have been removed. Vercel SSO Deployment Protection is disabled for public fictional-demo access, while the Production domain remains unpublished.
 
 [Vercel Laravel container guide](https://vercel.com/kb/guide/laravel-php-with-docker) · [Vercel limits](https://vercel.com/docs/limits)
