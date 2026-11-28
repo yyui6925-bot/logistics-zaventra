@@ -1,0 +1,19 @@
+[Unit]
+Description=Optional Zaventra database queue worker (%i)
+After=mysql.service
+Requires=mysql.service
+
+[Service]
+User=zaventra-%i
+Group=zaventra-%i
+WorkingDirectory=/srv/zaventra/%i/current
+ExecStart=/usr/bin/php8.5 artisan queue:work database --sleep=3 --tries=3 --timeout=60 --max-time=3600
+Restart=always
+RestartSec=5
+TimeoutStopSec=75
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

@@ -28,7 +28,7 @@ class WorkspaceSecurityTest extends TestCase
     public function test_demo_bypass_is_gone_and_blocked_users_cannot_log_in(): void
     {
         $this->get('/quick-login/admin')->assertNotFound();
-        $this->get('/login')->assertDontSee('quick-login');
+        $this->get('/login')->assertDontSee('quick-login')->assertDontSee('Password: <code', false);
         $admin = $this->user('admin');
         $admin->update(['status' => 'blocked']);
 

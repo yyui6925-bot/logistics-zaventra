@@ -44,7 +44,7 @@
                         <input type="checkbox" name="remember" class="rounded bg-slate-900 border-slate-700 text-blue-600 focus:ring-blue-500">
                         <span>Remember me</span>
                     </label>
-                    <span class="text-slate-500">Password: <code class="text-slate-300">password</code></span>
+                    <span class="text-slate-500">Need access? Contact your administrator.</span>
                 </div>
 
                 <button type="submit" class="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow transition">

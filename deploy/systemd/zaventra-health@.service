@@ -1,0 +1,10 @@
+[Unit]
+Description=Zaventra HTTPS and database health check (%i)
+After=nginx.service php8.5-fpm.service mysql.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /usr/local/lib/zaventra/health.sh %i
+TimeoutStartSec=30
+NoNewPrivileges=true
+PrivateTmp=true

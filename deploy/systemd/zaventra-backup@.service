@@ -1,0 +1,14 @@
+[Unit]
+Description=Encrypted Zaventra backup (%i)
+After=mysql.service
+Requires=mysql.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/bin/bash /usr/local/lib/zaventra/backup.sh %i
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/zaventra/%i /var/backups/zaventra/%i

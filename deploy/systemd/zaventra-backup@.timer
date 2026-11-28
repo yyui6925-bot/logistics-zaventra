@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily encrypted Zaventra backup (%i)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+Unit=zaventra-backup@%i.service
+
+[Install]
+WantedBy=timers.target

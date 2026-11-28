@@ -1,0 +1,10 @@
+[Unit]
+Description=Periodic Zaventra health check (%i)
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+Unit=zaventra-health@%i.service
+
+[Install]
+WantedBy=timers.target

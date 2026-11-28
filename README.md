@@ -1,6 +1,6 @@
 # Zaventra Holdings Courier POS
 
-Laravel application for parcel booking, shipping quotes, labels, hub operations, and courier billing. The [user and operating guide](USER_GUIDE.md) covers checkout, custody, accounts, reports, backups and release requirements. See [development progress](DEVELOPMENT_PROGRESS.md) for verification and checkpoints.
+Laravel application for parcel booking, shipping quotes, labels, hub operations, and courier billing. The [user and operating guide](USER_GUIDE.md) covers checkout, custody, accounts, reports, backups and release requirements. See [development progress](DEVELOPMENT_PROGRESS.md) for verification and checkpoints, and the [private VPS deployment runbook](DEPLOYMENT.md) for production preparation and recovery.
 
 ## Run the local demo on Windows
 

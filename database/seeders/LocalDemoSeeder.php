@@ -19,8 +19,15 @@ class LocalDemoSeeder extends Seeder
     public function run(): void
     {
         $password = config('app.demo_password');
-        if (! app()->environment('local', 'testing') || ! is_string($password) || strlen($password) < 16) {
-            throw new RuntimeException('Set DEMO_PASSWORD to at least 16 characters in a local or testing environment.');
+        $isolatedStaging = app()->runningInConsole() && app()->environment('staging')
+            && config('database.default') === 'mysql'
+            && config('database.connections.mysql.database') === 'zaventra_stage'
+            && config('database.connections.mysql.username') === 'zv_stage_app'
+            && config('database.connections.mysql.host') === '127.0.0.1'
+            && ! config('database.connections.mysql.url');
+
+        if ((! app()->environment('local', 'testing') && ! $isolatedStaging) || ! is_string($password) || strlen($password) < 16) {
+            throw new RuntimeException('Demo seeding requires an isolated development or staging database and a password of at least 16 characters.');
         }
 
         DB::transaction(function () use ($password): void {

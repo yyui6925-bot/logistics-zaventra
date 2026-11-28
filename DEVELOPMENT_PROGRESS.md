@@ -132,3 +132,14 @@ The active branch is the Phase 6 verification checkout. Local acceptance uses fi
 - Chrome on MySQL verified booking, weight/ETA/checklist, split counter payment, printable documents and barcode, sales, branch separation, inbound and outbound scan, destination receipt, monthly reports and the ledger. Previous phase Chrome runs verified purchases, supplier payments, operating expenses, reports and settings.
 - MySQL dump and restore rehearsal matched the source shipment, invoice and receipt totals, custody, and journal counts in a separate schema. See [user and operating guide](USER_GUIDE.md) for installation, backup, restore and release preparation.
 - Local demo uses fictional information. Keep commercial release on hold pending the original upstream license and notice, client rules and acceptance, final security sign-off, and physical scanner/printer tests.
+
+## Phase 6 follow-up — deployment readiness (2026-11-28)
+
+- Resumed the existing `zaventra/phase-6` checkout at `f917dbd`; no completed POS module was rebuilt or replaced.
+- Re-ran the full configured SQLite suite: 28 passed with 314 assertions; the opt-in MySQL concurrency test was skipped because this environment has no configured MySQL test schema. No database was reset or recreated.
+- Browser-verified an isolated fictional demo: password login, dashboard, live weight-based quote, ETA and document checklist, full counter payment, booking, A4 invoice, Code 128 label, parcel inventory, reports and purchases/accounts. No browser console errors were recorded.
+- Removed the legacy hardcoded `password` hint from the sign-in page and added a regression assertion to the workspace security test.
+- Completed the private VPS runbook and deployment assets: immutable releases, separate staging/production MySQL accounts, encrypted backups, health checks, guarded provisioning, schema-aware rollback, Nginx/FPM/systemd configuration and recovery instructions.
+- Forced debug mode off outside local development and added guarded staging seed, deployment validation and first-admin commands.
+- Corrected the runbook's disposable MySQL test schema to `zaventra_verify` and documented that the opt-in concurrency test recreates only that isolated schema.
+- Outstanding release gates remain unchanged: upstream MIT/copyright verification, commercial licensing, client business-rule confirmation and acceptance, physical scanner/printer testing, final security review, and an Ubuntu VPS rehearsal. The previous MySQL 8.4 result of 29 passed with 327 assertions remains the last recorded MySQL run.

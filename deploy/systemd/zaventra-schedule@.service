@@ -1,0 +1,13 @@
+[Unit]
+Description=Optional Laravel scheduler for Zaventra (%i)
+After=mysql.service
+
+[Service]
+Type=oneshot
+User=zaventra-%i
+Group=zaventra-%i
+WorkingDirectory=/srv/zaventra/%i/current
+ExecStart=/usr/bin/php8.5 artisan schedule:run --no-interaction
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0027

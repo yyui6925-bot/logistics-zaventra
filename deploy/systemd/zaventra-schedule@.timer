@@ -1,0 +1,10 @@
+[Unit]
+Description=Optional Laravel scheduler timer for Zaventra (%i)
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Unit=zaventra-schedule@%i.service
+
+[Install]
+WantedBy=timers.target
