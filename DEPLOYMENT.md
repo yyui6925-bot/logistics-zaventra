@@ -569,6 +569,7 @@ Add these in the Vercel project settings or with `vercel env add`. Add secret va
 | `TRUSTED_PROXIES` | `*` for the Vercel proxy path only |
 | `DB_CONNECTION` | `mysql` |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE` | External preview MySQL endpoint and empty database |
+| `MYSQL_ATTR_SSL_CA` | Trusted CA bundle for providers that require TLS, such as `/etc/ssl/certs/ca-certificates.crt` |
 | `DB_USERNAME`, `DB_PASSWORD` | Dedicated preview runtime database credentials |
 | `SESSION_DRIVER` | `database` |
 | `CACHE_STORE` | `database` |
@@ -585,29 +586,35 @@ Generate a new application key without writing it to the project `.env`. The val
 php artisan key:generate --show --no-ansi
 ```
 
+### Current TiDB Cloud Starter preview
+
+The disposable preview uses TiDB Cloud Starter in AWS Tokyo (`ap-northeast-1`). Its MySQL-compatible endpoint is `gateway01.ap-northeast-1.prod.aws.tidbcloud.com` on port `4000`, database `zaventra_preview`, with the preview database username provisioned for this instance. Public connections require TLS, so `MYSQL_ATTR_SSL_CA=/etc/ssl/certs/ca-certificates.crt` is set. The password remains only in Vercel's Preview Secret storage and must not be copied into documentation or source control.
+
+TiDB is the preview fallback only. The local demo and commercial VPS target remain MySQL 8.4. Review TiDB quotas, DDL behavior, backups and data residency before retaining any preview data.
+
 ### Migrate and seed the preview database
 
-Run migrations from a trusted workstation or CI job against the external preview database, not from container startup. Pull the preview variables into an ignored local file, export them only for the command session, and remove the file afterward.
+Run migrations once from a trusted workstation or CI job that can reach the external preview database. Do not run them from container startup or as a startup background process: Vercel has an approximately 30-second startup window and can terminate an idle container after roughly 37 seconds. TiDB DDL can exceed those limits.
+
+`vercel env pull` cannot retrieve Vercel **Sensitive Secret** values. Do not assume it can supply `DB_PASSWORD`, `APP_KEY` or `DEMO_PASSWORD`; inject those values for the command session from an approved secret store or CI secret, never from chat, shell history, committed files or `vercel.json`.
 
 ```bash
 cd /path/to/logistics-zaventra
-npx vercel@latest login
-npx vercel@latest link
-npx vercel@latest env pull .env.vercel.local --environment=preview
-
+# Export the approved preview variables for this shell only.
 set -a
-source .env.vercel.local
+source /secure/path/to/preview-environment
 set +a
 
-php artisan migrate --force
+php artisan migrate --step --force
 # Only for a dedicated fictional preview with APP_ENV=local and DEMO_PASSWORD set:
 php artisan db:seed --class=LocalDemoSeeder --force
 
-rm .env.vercel.local
 unset APP_KEY DB_PASSWORD DEMO_PASSWORD
 ```
 
-`LocalDemoSeeder` creates fictional accounts at `@zaventra.test` and is guarded against non-local/non-testing environments. Never run it against a shared or commercial database. The VPS-specific `pos:provision-admin` and `pos:seed-staging` guards intentionally expect the private VPS configuration and are not used for the external Vercel preview.
+If a migration is interrupted, compare the actual schema with the migration records before retrying the reviewed step. MySQL-compatible DDL can commit before Laravel records completion. Do not use `migrate:fresh`, reset the preview database or add startup migration commands as a shortcut.
+
+`LocalDemoSeeder` creates fictional accounts at `@zaventra.test` and is guarded against non-local/non-testing environments. Never run it against a shared or commercial database. After the fictional seed is verified, set Preview `APP_ENV=production` and remove the Preview `DEMO_PASSWORD` Secret; the existing hashed demo credentials continue to work. The VPS-specific `pos:provision-admin` and `pos:seed-staging` guards intentionally expect the private VPS configuration and are not used for the external Vercel preview.
 
 ### Deploy and verify
 
@@ -620,5 +627,7 @@ npx vercel@latest deploy --environment=preview --yes
 Always pass `--environment=preview`; project defaults can otherwise select Production. For a brand-new project with no deployments, Vercel requires its first deployment to target Production. In that one-time case, create it with `npx vercel@latest deploy --prod --skip-domain --yes`, create the Preview with the command above, and then remove only the bootstrap deployment. Never promote a domain or add `--prod` for normal preview work.
 
 This creates a Preview Deployment. After setting `APP_URL`, check `/up`, `/`, `/login` and `/track`, then run the authenticated booking, barcode/document, scanning, finance, CSV export and HTTP 500 smoke tests using fictional data. Keep the local demo and all VPS deployment assets unchanged.
+
+The verified TiDB-backed Preview is `https://logistics-zaventra-53jdgifdr-gkaka2182-4460s-projects.vercel.app` (deployment `dpl_559fvKcRDw7BLT5xRQ59w4gZTkSD`). It runs with `APP_ENV=production`; the temporary demo-password Secret and all migration recovery code have been removed. Deployment Protection remains enabled.
 
 [Vercel Laravel container guide](https://vercel.com/kb/guide/laravel-php-with-docker) · [Vercel limits](https://vercel.com/docs/limits)
