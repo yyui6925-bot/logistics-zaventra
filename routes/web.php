@@ -23,6 +23,9 @@ use App\Http\Controllers\TrackingController;
 use App\Http\Middleware\AuthorizeWorkspace;
 use Illuminate\Support\Facades\Route;
 
+Route::pattern('id', '[0-9]+');
+Route::pattern('payment', '[0-9]+');
+
 // Public Website & Tracking
 Route::get('/', [PublicWebsiteController::class, 'index'])->name('home');
 Route::get('/track/{awb?}', [TrackingController::class, 'track'])->middleware('throttle:30,1')->name('tracking.public');

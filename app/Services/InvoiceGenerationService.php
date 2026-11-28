@@ -26,7 +26,7 @@ class InvoiceGenerationService
                     $q->select(DB::raw(1))
                         ->from('invoice_items')
                         ->whereColumn('invoice_items.shipment_id', 'shipments.id');
-                }, 5);
+                });
 
             if (! empty($shipmentIds)) {
                 $query->whereIn('id', $shipmentIds);

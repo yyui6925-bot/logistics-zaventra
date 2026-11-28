@@ -7,6 +7,7 @@ use App\Models\Company;
 use App\Models\Customer;
 use App\Models\DeliveryAttempt;
 use App\Models\Hub;
+use App\Models\Invoice;
 use App\Models\PostalCode;
 use App\Models\ServiceZone;
 use App\Models\Shipment;
@@ -244,6 +245,54 @@ class ShipmentWorkflowTest extends TestCase
         $shipment->refresh();
         $this->assertEquals('rto_initiated', $shipment->status);
         $this->assertStringStartsWith('RTO-', $shipment->return_awb_number);
+    }
+
+    public function test_customer_invoice_generation_bills_each_credit_shipment_once(): void
+    {
+        $admin = User::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'name' => 'Billing Admin',
+            'email' => 'billing-admin@test.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $shipment = app(ShipmentBookingService::class)->book([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'customer_id' => $this->customer->id,
+            'sender_name' => 'Acme Warehouse',
+            'sender_phone' => '1112223333',
+            'sender_address' => '100 Main St',
+            'sender_city' => 'New York',
+            'sender_postal_code' => '10001',
+            'receiver_name' => 'Jane Doe',
+            'receiver_phone' => '4445556666',
+            'receiver_address' => '200 State St',
+            'receiver_city' => 'Chicago',
+            'receiver_postal_code' => '60601',
+            'content_description' => 'Apparel',
+            'payment_type' => 'corporate_credit',
+            'actual_weight' => 2.0,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/billing/invoices/generate', ['customer_id' => $this->customer->id])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $invoice = Invoice::where('customer_id', $this->customer->id)->firstOrFail();
+        $this->assertSame('unpaid', $invoice->payment_status);
+        $this->assertEquals($shipment->total_freight, $invoice->total_amount);
+        $this->assertCount(1, $invoice->items);
+        $this->assertEquals($shipment->id, $invoice->items->first()->shipment_id);
+        $this->get('/billing/invoices/'.$invoice->id)->assertOk()->assertSee($invoice->invoice_number);
+
+        $this->post('/billing/invoices/generate', ['customer_id' => $this->customer->id])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+        $this->assertSame(1, Invoice::where('customer_id', $this->customer->id)->count());
     }
 
     public function test_rest_api_shipment_booking_and_tracking(): void

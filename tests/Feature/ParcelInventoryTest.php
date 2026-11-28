@@ -59,6 +59,49 @@ class ParcelInventoryTest extends TestCase
         $this->assertSame('missing', $shipment->fresh()->status);
     }
 
+    public function test_malformed_numeric_route_parameters_return_not_found(): void
+    {
+        config(['app.demo_password' => 'fictional-test-password']);
+        $this->seed(LocalDemoSeeder::class);
+        $admin = User::where('email', 'admin@zaventra.test')->firstOrFail();
+        $this->actingAs($admin);
+
+        $getRoutes = [
+            '/pos/sales/not-a-number',
+            '/pos/sales/not-a-number/documents/invoice',
+            '/pos/finance/purchases/not-a-number',
+            '/shipments/not-a-number',
+            '/shipments/not-a-number/label',
+            '/shipments/not-a-number/invoice',
+            '/manifests/not-a-number',
+            '/delivery/not-a-number',
+            '/billing/invoices/not-a-number',
+            '/customers/not-a-number',
+        ];
+        $postRoutes = [
+            '/pos/staff/not-a-number',
+            '/pos/sales/not-a-number/payments',
+            '/pos/sales/not-a-number/payments/not-a-number/reverse',
+            '/pos/finance/purchases/not-a-number/payments',
+            '/shipments/not-a-number/status',
+            '/shipments/not-a-number/delivery-code',
+            '/pickups/not-a-number/assign',
+            '/pickups/not-a-number/complete',
+            '/manifests/not-a-number/dispatch',
+            '/manifests/not-a-number/receive',
+            '/cod/collections/not-a-number/deposit',
+            '/cod/settlements/not-a-number/mark-paid',
+            '/rto/not-a-number/complete',
+        ];
+
+        foreach ($getRoutes as $route) {
+            $this->get($route)->assertNotFound();
+        }
+        foreach ($postRoutes as $route) {
+            $this->post($route, [])->assertNotFound();
+        }
+    }
+
     public function test_admin_can_create_branch_and_assign_staff_with_audit(): void
     {
         config(['app.demo_password' => 'fictional-test-password']);
