@@ -579,10 +579,10 @@ Add these in the Vercel project settings or with `vercel env add`. Add secret va
 | `LOG_CHANNEL` | `stderr` |
 | `DEMO_PASSWORD` | Optional fictional preview password of at least 16 characters; omit outside the disposable preview |
 
-Generate a new application key without writing it to the project `.env`:
+Generate a new application key without writing it to the project `.env`. The value must start with `base64:` and decode to exactly 32 bytes; terminal color codes or placeholder text are not valid keys.
 
 ```bash
-php artisan key:generate --show
+php artisan key:generate --show --no-ansi
 ```
 
 ### Migrate and seed the preview database
@@ -614,9 +614,11 @@ unset APP_KEY DB_PASSWORD DEMO_PASSWORD
 Import the repository in Vercel with the project root at the Laravel root, or use the CLI. Do not choose a static Laravel preset and do not override the container entrypoint. The first deployment can run without `APP_URL`; add the assigned HTTPS URL and redeploy.
 
 ```bash
-npx vercel@latest deploy
+npx vercel@latest deploy --environment=preview --yes
 ```
 
-This creates a Preview Deployment. Do not add `--prod` unless a separate commercial production approval and all release gates are complete. After setting `APP_URL`, check `/up`, `/`, `/login` and `/track`, then run the authenticated booking, barcode/document, scanning, finance, CSV export and HTTP 500 smoke tests using fictional data. Keep the local demo and all VPS deployment assets unchanged.
+Always pass `--environment=preview`; project defaults can otherwise select Production. For a brand-new project with no deployments, Vercel requires its first deployment to target Production. In that one-time case, create it with `npx vercel@latest deploy --prod --skip-domain --yes`, create the Preview with the command above, and then remove only the bootstrap deployment. Never promote a domain or add `--prod` for normal preview work.
+
+This creates a Preview Deployment. After setting `APP_URL`, check `/up`, `/`, `/login` and `/track`, then run the authenticated booking, barcode/document, scanning, finance, CSV export and HTTP 500 smoke tests using fictional data. Keep the local demo and all VPS deployment assets unchanged.
 
 [Vercel Laravel container guide](https://vercel.com/kb/guide/laravel-php-with-docker) · [Vercel limits](https://vercel.com/docs/limits)
