@@ -61,7 +61,7 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Credit Limit (₹)</label>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Credit Limit (USDT)</label>
                 <input type="number" step="0.01" name="credit_limit" value="0.00" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg p-2.5 font-bold">
             </div>
 

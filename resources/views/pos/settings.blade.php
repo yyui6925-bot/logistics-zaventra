@@ -40,7 +40,7 @@
 
     <form class="counter-box mt-4" method="post" action="{{ route('pos-settings.update') }}">
         @csrf
-        <label>Currency code<input name="currency" maxlength="3" value="{{ old('currency', $settings['currency'] ?? '') }}" required></label>
+        <label>Currency (USDT only)<input name="currency" value="USDT" readonly required></label>
         @php
         $sections = [
             'countries' => ['Countries', ['value' => 'Country name']],

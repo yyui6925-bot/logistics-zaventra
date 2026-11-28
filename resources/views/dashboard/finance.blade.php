@@ -30,26 +30,26 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Total Billed Invoices</span>
-            <div class="text-2xl font-extrabold text-slate-900 mt-1">₹{{ number_format($totalInvoiced, 2) }}</div>
-            <div class="text-xs text-emerald-600 font-medium mt-1">Paid: ₹{{ number_format($paidInvoices, 2) }}</div>
+            <div class="text-2xl font-extrabold text-slate-900 mt-1">USDT {{ number_format($totalInvoiced, 2) }}</div>
+            <div class="text-xs text-emerald-600 font-medium mt-1">Paid: USDT {{ number_format($paidInvoices, 2) }}</div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Outstanding Receivables</span>
-            <div class="text-2xl font-extrabold text-rose-600 mt-1">₹{{ number_format($unpaidInvoices, 2) }}</div>
+            <div class="text-2xl font-extrabold text-rose-600 mt-1">USDT {{ number_format($unpaidInvoices, 2) }}</div>
             <span class="text-xs text-slate-500">Net 15-day terms due</span>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">COD Cash In Escrow</span>
-            <div class="text-2xl font-extrabold text-amber-600 mt-1">₹{{ number_format($totalCodCollected, 2) }}</div>
-            <span class="text-xs text-amber-600 font-medium">Un-deposited: ₹{{ number_format($pendingCodDeposit, 2) }}</span>
+            <div class="text-2xl font-extrabold text-amber-600 mt-1">USDT {{ number_format($totalCodCollected, 2) }}</div>
+            <span class="text-xs text-amber-600 font-medium">Un-deposited: USDT {{ number_format($pendingCodDeposit, 2) }}</span>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
             <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Pending Merchant Payouts</span>
-            <div class="text-2xl font-extrabold text-blue-600 mt-1">₹{{ number_format($pendingCodSettlements, 2) }}</div>
-            <span class="text-xs text-slate-500">Expenses: ₹{{ number_format($totalExpenses, 2) }}</span>
+            <div class="text-2xl font-extrabold text-blue-600 mt-1">USDT {{ number_format($pendingCodSettlements, 2) }}</div>
+            <span class="text-xs text-slate-500">Expenses: USDT {{ number_format($totalExpenses, 2) }}</span>
         </div>
     </div>
 
@@ -70,7 +70,7 @@
                         <div class="text-slate-500 mt-0.5">{{ $inv->customer->name }}</div>
                     </div>
                     <div class="text-right">
-                        <span class="font-bold text-slate-900">₹{{ number_format($inv->total_amount, 2) }}</span>
+                        <span class="font-bold text-slate-900">USDT {{ number_format($inv->total_amount, 2) }}</span>
                         <div class="mt-0.5">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $inv->payment_status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
                                 {{ $inv->payment_status }}
@@ -99,7 +99,7 @@
                         <div class="text-slate-400 mt-0.5 truncate max-w-xs">{{ $exp->description }}</div>
                     </div>
                     <div class="text-right">
-                        <span class="font-bold text-rose-600">-₹{{ number_format($exp->amount, 2) }}</span>
+                        <span class="font-bold text-rose-600">-USDT {{ number_format($exp->amount, 2) }}</span>
                         <div class="text-[10px] text-slate-400 font-mono mt-0.5">{{ $exp->expense_date->format('d M') }}</div>
                     </div>
                 </div>

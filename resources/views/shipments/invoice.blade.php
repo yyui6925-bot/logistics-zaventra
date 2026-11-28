@@ -81,7 +81,7 @@
                         <td class="p-2.5 text-right">{{ $shipment->actual_weight }} kg</td>
                         <td class="p-2.5 text-right">{{ $shipment->volumetric_weight }} kg</td>
                         <td class="p-2.5 text-right font-bold">{{ $shipment->chargeable_weight }} kg</td>
-                        <td class="p-2.5 text-right font-bold">₹{{ number_format($shipment->base_freight, 2) }}</td>
+                        <td class="p-2.5 text-right font-bold">USDT {{ number_format($shipment->base_freight, 2) }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -92,29 +92,29 @@
             <div class="w-72 space-y-2 text-xs">
                 <div class="flex justify-between text-slate-600">
                     <span>Base Freight:</span>
-                    <span>₹{{ number_format($shipment->base_freight, 2) }}</span>
+                    <span>USDT {{ number_format($shipment->base_freight, 2) }}</span>
                 </div>
                 <div class="flex justify-between text-slate-600">
                     <span>Fuel Surcharge:</span>
-                    <span>₹{{ number_format($shipment->fuel_surcharge, 2) }}</span>
+                    <span>USDT {{ number_format($shipment->fuel_surcharge, 2) }}</span>
                 </div>
                 @if($shipment->cod_fee > 0)
                 <div class="flex justify-between text-slate-600">
                     <span>COD Fee:</span>
-                    <span>₹{{ number_format($shipment->cod_fee, 2) }}</span>
+                    <span>USDT {{ number_format($shipment->cod_fee, 2) }}</span>
                 </div>
                 @endif
                 <div class="flex justify-between text-slate-600">
                     <span>Tax (GST 18%):</span>
-                    <span>₹{{ number_format($shipment->gst_tax, 2) }}</span>
+                    <span>USDT {{ number_format($shipment->gst_tax, 2) }}</span>
                 </div>
                 <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-2 text-sm">
                     <span>Grand Total:</span>
-                    <span>₹{{ number_format($shipment->total_freight, 2) }}</span>
+                    <span>USDT {{ number_format($shipment->total_freight, 2) }}</span>
                 </div>
                 @if($shipment->isCod())
                 <div class="p-2 bg-amber-50 border border-amber-200 rounded text-amber-900 font-bold text-center mt-2">
-                    COD to Collect: ₹{{ number_format($shipment->cod_amount, 2) }}
+                    COD to Collect: USDT {{ number_format($shipment->cod_amount, 2) }}
                 </div>
                 @endif
             </div>

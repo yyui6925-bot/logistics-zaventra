@@ -339,15 +339,14 @@ sudo bash /usr/local/lib/zaventra/health.sh production
 sudo -u zaventra-production php8.5 /srv/zaventra/production/current/artisan migrate:status
 read -rp 'Approved administrator email: ' ADMIN_EMAIL
 read -rp 'Administrator display name: ' ADMIN_NAME
-read -rp 'Approved three-letter currency code: ' COMPANY_CURRENCY
 read -rp 'Approved two-letter country code: ' COMPANY_COUNTRY
 sudo -u zaventra-production php8.5 /srv/zaventra/production/current/artisan pos:provision-admin \
-  "$ADMIN_EMAIL" --name="$ADMIN_NAME" --currency="$COMPANY_CURRENCY" --country="$COMPANY_COUNTRY"
+  "$ADMIN_EMAIL" --name="$ADMIN_NAME" --country="$COMPANY_COUNTRY"
 sudo systemctl enable --now zaventra-backup@production.timer zaventra-health@production.timer
 sudo systemctl start zaventra-backup@production.service
 ```
 
-Choose a unique password when prompted and store it in the company's secret manager. This CLI can create the first company and administrator only on an empty production instance. Create other accounts through the application with approved roles and branches. Sign in privately before opening the firewall. One option is a workstation SSH SOCKS tunnel and a dedicated browser configured to use it.
+Choose a unique password when prompted and store it in the company's secret manager. Currency is fixed to USDT. This CLI can create the first company and administrator only on an empty production instance. Create other accounts through the application with approved roles and branches. Sign in privately before opening the firewall. One option is a workstation SSH SOCKS tunnel and a dedicated browser configured to use it.
 
 ```bash
 # Workstation
@@ -356,7 +355,7 @@ ssh -N -o ExitOnForwardFailure=yes -D 127.0.0.1:1080 "$VPS_USER@$VPS_IP"
 curl --fail --resolve pos.zaventraholdings.com:443:127.0.0.1 https://pos.zaventraholdings.com/up
 ```
 
-For an initial private browser check, the workstation can instead use a local HTTPS port-forward and temporary hostname mapping after confirming the exact client setup. Confirm approved branches, routing/currency/taxes, tariffs and legacy shipment entry defaults, payment methods, documentation checklist, and user access. Keep public access closed until the release owner signs off. On the VPS, after sign-off, open HTTPS and confirm firewall state.
+For an initial private browser check, the workstation can instead use a local HTTPS port-forward and temporary hostname mapping after confirming the exact client setup. Confirm approved branches, routing/taxes, tariffs and legacy shipment entry defaults, payment methods, documentation checklist, and user access. Keep public access closed until the release owner signs off. On the VPS, after sign-off, open HTTPS and confirm firewall state.
 
 ```bash
 sudo ufw allow 443/tcp
@@ -508,7 +507,7 @@ RUN_COUNTER_CONCURRENCY=1 php artisan test --compact
 unset DB_PASSWORD
 ```
 
-Before each update, review the supplied migration files and whether the release moves or rewrites financial data. Rehearse on staging. Schedule downtime, check disk for the new release plus backup, and verify the off-server copy and recovery key. From the VPS private checkout choose the exact tested commit SHA. The release script builds first, puts the active app into maintenance, drains in-flight FPM requests, stops optional jobs, backs up, runs forward migrations, switches the release symlink, and checks HTTPS. Application sessions, private files and secrets persist across release updates.
+Before each update, review the supplied migration files and whether the release moves or rewrites financial data. The USDT normalization migration changes currency metadata only, preserves every numeric amount and leaves legacy null shipment currencies untouched. It stops without changes if cashier closings or counter ledger accounts would collide; reconcile those records before retrying. Its down migration intentionally cannot restore unknown historical currencies. Rehearse on staging. Schedule downtime, check disk for the new release plus backup, and verify the off-server copy and recovery key. From the VPS private checkout choose the exact tested commit SHA. The release script builds first, puts the active app into maintenance, drains in-flight FPM requests, stops optional jobs, backs up, runs forward migrations, switches the release symlink, and checks HTTPS. Application sessions, private files and secrets persist across release updates.
 
 ```bash
 read -rp 'Reviewed Git commit SHA: ' RELEASE

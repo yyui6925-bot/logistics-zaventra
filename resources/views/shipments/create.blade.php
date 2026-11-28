@@ -150,7 +150,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Declared Value (₹)</label>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Declared Value (USDT)</label>
                             <input type="number" step="0.01" name="declared_value" x-model="declaredValue" @input.debounce.500ms="recalculateRate()" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg p-2 focus:ring-2 focus:ring-blue-500">
                         </div>
 
@@ -210,7 +210,7 @@
                         </div>
 
                         <div x-show="paymentType === 'cod'" x-cloak>
-                            <label class="block text-xs font-semibold text-amber-700 mb-1">COD Amount to Collect (₹) *</label>
+                            <label class="block text-xs font-semibold text-amber-700 mb-1">COD Amount to Collect (USDT) *</label>
                             <input type="number" step="0.01" name="cod_amount" x-model="codAmount" @input.debounce.500ms="recalculateRate()" class="w-full text-sm bg-amber-50 border border-amber-300 rounded-lg p-2 font-bold text-amber-900 focus:ring-2 focus:ring-amber-500">
                         </div>
                     </div>
@@ -228,23 +228,23 @@
                     <div class="space-y-3 text-sm">
                         <div class="flex justify-between text-slate-600">
                             <span>Base Freight:</span>
-                            <span class="font-medium text-slate-900" x-text="'₹' + (quote.base_freight || '0.00')"></span>
+                            <span class="font-medium text-slate-900" x-text="'USDT ' + (quote.base_freight || '0.00')"></span>
                         </div>
                         <div class="flex justify-between text-slate-600">
                             <span>Fuel Surcharge:</span>
-                            <span class="font-medium text-slate-900" x-text="'₹' + (quote.fuel_surcharge || '0.00')"></span>
+                            <span class="font-medium text-slate-900" x-text="'USDT ' + (quote.fuel_surcharge || '0.00')"></span>
                         </div>
                         <div class="flex justify-between text-slate-600" x-show="quote.cod_fee > 0" x-cloak>
                             <span>COD Handling Fee:</span>
-                            <span class="font-medium text-slate-900" x-text="'₹' + (quote.cod_fee || '0.00')"></span>
+                            <span class="font-medium text-slate-900" x-text="'USDT ' + (quote.cod_fee || '0.00')"></span>
                         </div>
                         <div class="flex justify-between text-slate-600">
                             <span>GST / Tax (18%):</span>
-                            <span class="font-medium text-slate-900" x-text="'₹' + (quote.gst_tax || '0.00')"></span>
+                            <span class="font-medium text-slate-900" x-text="'USDT ' + (quote.gst_tax || '0.00')"></span>
                         </div>
                         <div class="pt-3 border-t border-slate-200 flex justify-between items-baseline">
                             <span class="font-bold text-slate-900">Total Freight:</span>
-                            <span class="text-2xl font-extrabold text-blue-600" x-text="'₹' + (quote.total_freight || '0.00')"></span>
+                            <span class="text-2xl font-extrabold text-blue-600" x-text="'USDT ' + (quote.total_freight || '0.00')"></span>
                         </div>
                     </div>
 

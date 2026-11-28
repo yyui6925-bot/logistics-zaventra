@@ -11,7 +11,7 @@
     let request;
     let quote;
     let timer;
-    const display = (value) => quote.currency + ' ' + value;
+    const display = (value) => 'USDT ' + value;
     const cents = (value) => {
         const [whole, fraction = ''] = String(value || '0').split('.');
         return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));

@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('name');
             $table->string('code', 3)->unique(); // USA, IND, GBR
             $table->string('iso2', 2)->unique(); // US, IN, GB
-            $table->string('currency', 3)->default('INR');
+            $table->string('currency', 3)->default('USDT');
             $table->string('phone_code', 10)->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

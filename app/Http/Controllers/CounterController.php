@@ -78,7 +78,7 @@ class CounterController extends Controller
                 fputcsv($file, ['AWB', 'Invoice', 'Customer', 'Branch', 'Employee', 'Currency', 'Shipping', 'Additional', 'Total', 'Received', 'Outstanding', 'Methods', 'Status', 'Date'], escape: '');
                 foreach ($query->lazyById(200) as $sale) {
                     $row = [$sale->counterShipment?->awb_number, $sale->invoice_number, $sale->counterShipment?->sender_name,
-                        $sale->branch?->name, $sale->employee?->name, $sale->currency, $sale->counter_details['base_freight'],
+                        $sale->branch?->name, $sale->employee?->name, config('app.currency'), $sale->counter_details['base_freight'],
                         $sale->counter_details['handling_fee'], $sale->total_amount, $sale->paid_amount, $sale->outstanding(),
                         $sale->payments->whereNull('reverses_id')->pluck('method_label')->unique()->implode(', '), $sale->payment_status, $sale->created_at->format('Y-m-d H:i:s')];
                     fputcsv($file, array_map(fn ($cell) => preg_match('/\A[\s]*[=+@-]/u', (string) $cell) ? "'".$cell : $cell, $row), escape: '');

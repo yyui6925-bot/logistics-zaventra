@@ -35,11 +35,11 @@
         <div class="overflow-x-auto"><table class="counter-table">
             <thead><tr>@foreach(['Branch','Currency','Sales incl. tax','Net receipts','Supplier bills','Supplier payments','Paid expenses','Customer outstanding','Supplier outstanding','Operating P&L excl. tax'] as $column)<th>{{ $column }}</th>@endforeach</tr></thead>
             <tbody>@forelse($financeRows as $row)
-                <tr><td>{{ $branches->find($row['branch'])?->name }}</td><td>{{ $row['currency'] }}</td>
+                <tr><td>{{ $branches->find($row['branch'])?->name }}</td><td>USDT</td>
                 @foreach(['sales','income','purchases','supplier_paid','expenses','receivable','payable','profit'] as $metric)<td>{{ \App\Services\CounterMoney::decimal($row[$metric]) }}</td>@endforeach</tr>
             @empty<tr><td colspan="10">No finance entries match the period.</td></tr>@endforelse</tbody>
         </table></div>
-        <p class="mt-2 text-xs text-slate-500">Outstanding balances are measured at period end. Operating profit uses posted revenue and expenses, excluding tax and payment transfers. Currency totals are separate.</p>
+        <p class="mt-2 text-xs text-slate-500">Outstanding balances are measured at period end. Operating profit uses posted revenue and expenses, excluding tax and payment transfers. All totals are in USDT.</p>
     </section>
     @endif
     <section class="counter-box mt-4">

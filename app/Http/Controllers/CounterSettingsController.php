@@ -63,7 +63,7 @@ class CounterSettingsController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'currency' => 'required|regex:/\A[A-Z]{3}\z/',
+            'currency' => 'required|in:USDT',
             'countries' => 'required|array|min:1|max:100',
             'countries.*' => 'required|string|max:80',
             'services' => 'required|array|min:1|max:25',
@@ -106,7 +106,7 @@ class CounterSettingsController extends Controller
             throw ValidationException::withMessages(['routes' => 'Each origin and destination pair can appear only once.']);
         }
         $settings = [
-            'currency' => $data['currency'],
+            'currency' => config('app.currency'),
             'countries' => collect($data['countries'])->mapWithKeys(fn (string $country) => [hash('sha256', mb_strtolower($country)) => $country])->all(),
             'services' => collect($data['services'])->keyBy('code')->all(),
             'categories' => collect($data['categories'])->keyBy('code')->map($this->documents(...))->all(),

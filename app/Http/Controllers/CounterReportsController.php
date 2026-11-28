@@ -99,6 +99,7 @@ class CounterReportsController extends Controller
     private function financial(array &$rows, callable $scopes, callable $period, Carbon $start, Carbon $end): void
     {
         $add = static function (int $branch, string $currency, string $metric, int $value) use (&$rows): void {
+            $currency = config('app.currency');
             $key = $branch.':'.$currency;
             $rows[$key] ??= ['branch'=>$branch, 'currency'=>$currency, 'sales'=>0, 'income'=>0, 'purchases'=>0, 'supplier_paid'=>0,
                 'expenses'=>0, 'receivable'=>0, 'payable'=>0, 'profit'=>0];

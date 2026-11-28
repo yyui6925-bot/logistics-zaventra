@@ -77,7 +77,7 @@ Artisan::command('pos:check-deployment {instance}', function (): int {
     return 0;
 })->purpose('Validate private staging or production');
 
-Artisan::command('pos:provision-admin {email} {--name=} {--currency=} {--country=}', function (): int {
+Artisan::command('pos:provision-admin {email} {--name=} {--country=}', function (): int {
     if ($this->call('pos:check-deployment', ['instance' => 'production']) !== 0
         || Company::withTrashed()->exists() || User::withTrashed()->exists()) {
         $this->error('Initial provisioning requires a checked and empty production database.');
@@ -86,14 +86,14 @@ Artisan::command('pos:provision-admin {email} {--name=} {--currency=} {--country
     }
     $data = [
         'email' => strtolower($this->argument('email')), 'name' => $this->option('name'),
-        'currency' => $this->option('currency'), 'country' => $this->option('country'),
+        'country' => $this->option('country'),
     ];
     $validator = Validator::make($data, [
         'email' => 'required|email:rfc|max:255', 'name' => 'required|string|max:120',
-        'currency' => ['required', 'regex:/\A[A-Z]{3}\z/'], 'country' => 'required|string|max:80',
+        'country' => 'required|string|max:80',
     ]);
     if ($validator->fails()) {
-        $this->error('Supply an approved administrator identity, currency code and country.');
+        $this->error('Supply an approved administrator identity and country.');
 
         return 1;
     }
@@ -108,8 +108,8 @@ Artisan::command('pos:provision-admin {email} {--name=} {--currency=} {--country
 
     DB::transaction(function () use ($data, $password): void {
         $company = Company::create([
-            'code' => 'ZAVENTRA', 'name' => 'Zaventra Holdings', 'currency' => $data['currency'],
-            'currency_symbol' => $data['currency'], 'country' => $data['country'], 'status' => 'active',
+            'code' => 'ZAVENTRA', 'name' => 'Zaventra Holdings', 'currency' => config('app.currency'),
+            'currency_symbol' => config('app.currency'), 'country' => $data['country'], 'status' => 'active',
         ]);
         User::create([
             'company_id' => $company->id, 'email' => $data['email'], 'name' => $data['name'],

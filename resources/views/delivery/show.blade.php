@@ -55,7 +55,7 @@
             </div>
             <div>
                 <span class="text-slate-400 block uppercase font-bold text-[10px]">COD Collectable</span>
-                <strong class="text-amber-700 text-sm">₹{{ number_format($run->total_cod_to_collect, 2) }}</strong>
+                <strong class="text-amber-700 text-sm">USDT {{ number_format($run->total_cod_to_collect, 2) }}</strong>
             </div>
         </div>
 
@@ -85,7 +85,7 @@
                         </td>
                         <td class="p-2.5 font-mono">{{ $s->receiver_phone }}</td>
                         <td class="p-2.5 text-right font-bold text-amber-700">
-                            {{ $s->isCod() ? '₹' . number_format($s->cod_amount, 2) : 'PREPAID' }}
+                            {{ $s->isCod() ? 'USDT ' . number_format($s->cod_amount, 2) : 'PREPAID' }}
                         </td>
                         <td class="p-2.5 text-center">
                             <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $s->status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : ($s->status === 'failed_attempt' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700') }}">

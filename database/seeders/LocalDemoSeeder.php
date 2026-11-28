@@ -52,7 +52,7 @@ class LocalDemoSeeder extends Seeder
             if (! isset($company->settings['courier_pos'])) {
                 $countries = ['Demo Republic', 'Sample Islands'];
                 $company->update(['settings' => [...($company->settings ?? []), 'courier_pos' => [
-                    'currency' => 'XTS',
+                    'currency' => 'USDT',
                     'countries' => collect($countries)->mapWithKeys(fn ($country) => [hash('sha256', strtolower($country)) => $country])->all(),
                     'services' => [
                         'standard' => ['code' => 'standard', 'label' => 'Standard courier', 'base' => '15.00', 'included' => '0.50', 'step' => '0.50', 'increment' => '5.00', 'fee' => '1.00', 'tax' => '0.00', 'days' => 2],

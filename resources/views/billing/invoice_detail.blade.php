@@ -72,9 +72,9 @@
                         <td class="p-2.5 font-bold text-slate-400">{{ $idx + 1 }}</td>
                         <td class="p-2.5 font-medium text-slate-800">{{ $item->description }}</td>
                         <td class="p-2.5 text-center">{{ $item->quantity }}</td>
-                        <td class="p-2.5 text-right font-medium">₹{{ number_format($item->unit_price, 2) }}</td>
-                        <td class="p-2.5 text-right text-slate-500">₹{{ number_format($item->tax_amount, 2) }}</td>
-                        <td class="p-2.5 text-right font-bold text-slate-900">₹{{ number_format($item->total_amount, 2) }}</td>
+                        <td class="p-2.5 text-right font-medium">USDT {{ number_format($item->unit_price, 2) }}</td>
+                        <td class="p-2.5 text-right text-slate-500">USDT {{ number_format($item->tax_amount, 2) }}</td>
+                        <td class="p-2.5 text-right font-bold text-slate-900">USDT {{ number_format($item->total_amount, 2) }}</td>
                     </tr>
                     @empty
                     <tr>
@@ -90,15 +90,15 @@
             <div class="w-72 space-y-2 text-xs">
                 <div class="flex justify-between text-slate-600">
                     <span>Subtotal:</span>
-                    <span>₹{{ number_format($invoice->subtotal, 2) }}</span>
+                    <span>USDT {{ number_format($invoice->subtotal, 2) }}</span>
                 </div>
                 <div class="flex justify-between text-slate-600">
                     <span>Tax (GST 18%):</span>
-                    <span>₹{{ number_format($invoice->tax_amount, 2) }}</span>
+                    <span>USDT {{ number_format($invoice->tax_amount, 2) }}</span>
                 </div>
                 <div class="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-2 text-base">
                     <span>Total Due:</span>
-                    <span class="text-blue-600">₹{{ number_format($invoice->total_amount, 2) }}</span>
+                    <span class="text-blue-600">USDT {{ number_format($invoice->total_amount, 2) }}</span>
                 </div>
             </div>
         </div>

@@ -125,20 +125,20 @@
                     </div>
                     <div>
                         <span class="text-slate-500 block">Declared Value</span>
-                        <strong class="text-slate-900 text-sm">{{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->declared_value, 2) }}</strong>
+                        <strong class="text-slate-900 text-sm">USDT {{ number_format($shipment->declared_value, 2) }}</strong>
                     </div>
                     <div>
                         <span class="text-slate-500 block">COD Collectable</span>
-                        <strong class="text-amber-600 font-bold text-sm">{{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->cod_amount, 2) }}</strong>
+                        <strong class="text-amber-600 font-bold text-sm">USDT {{ number_format($shipment->cod_amount, 2) }}</strong>
                     </div>
                     <div>
                         <span class="text-slate-500 block">Total Freight Amount</span>
-                        <strong class="text-blue-600 font-extrabold text-sm">{{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->total_freight, 2) }}</strong>
+                        <strong class="text-blue-600 font-extrabold text-sm">USDT {{ number_format($shipment->total_freight, 2) }}</strong>
                     </div>
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between text-xs text-slate-500">
-                    <div>Base: {{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->base_freight, 2) }} | Fuel: {{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->fuel_surcharge, 2) }} | COD Fee: {{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->cod_fee, 2) }} | Tax: {{ $shipment->currency ? $shipment->currency.' ' : '₹' }}{{ number_format($shipment->gst_tax, 2) }}</div>
+                    <div>Base: USDT {{ number_format($shipment->base_freight, 2) }} | Fuel: USDT {{ number_format($shipment->fuel_surcharge, 2) }} | COD Fee: USDT {{ number_format($shipment->cod_fee, 2) }} | Tax: USDT {{ number_format($shipment->gst_tax, 2) }}</div>
                     <div>Status: <span class="capitalize font-bold text-slate-700">{{ $shipment->payment_status }}</span></div>
                 </div>
             </div>

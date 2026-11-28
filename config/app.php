@@ -17,6 +17,8 @@ return [
 
     'name' => env('APP_NAME', 'Zaventra Holdings'),
 
+    'currency' => 'USDT',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

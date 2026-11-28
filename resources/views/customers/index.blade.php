@@ -57,7 +57,7 @@
                             {{ $c->rateCard->name ?? 'Default Tariff' }}
                         </td>
                         <td class="px-6 py-4 text-xs font-bold text-slate-800">
-                            ₹{{ number_format($c->credit_limit, 2) }}
+                            USDT {{ number_format($c->credit_limit, 2) }}
                         </td>
                         <td class="px-6 py-4 text-xs font-extrabold text-blue-600">
                             {{ $c->shipments_count }} pkgs

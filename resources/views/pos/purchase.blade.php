@@ -13,15 +13,15 @@
         <section class="counter-box">
             <h2>Purchase payment history</h2><p>{{ $purchase->description }} · {{ $purchase->quantity }} × {{ number_format($purchase->unit_cost,2) }}</p>
             <table class="counter-table mt-2"><thead><tr><th>Received</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead><tbody>
-            @forelse($payments as $payment)<tr><td>{{ $payment->created_at }}</td><td>{{ $payment->method_label }}</td><td>{{ $payment->reference }}</td><td>{{ $purchase->currency }} {{ number_format($payment->amount,2) }}</td></tr>
+            @forelse($payments as $payment)<tr><td>{{ $payment->created_at }}</td><td>{{ $payment->method_label }}</td><td>{{ $payment->reference }}</td><td>USDT {{ number_format($payment->amount,2) }}</td></tr>
             @empty<tr><td colspan="4">No supplier payments recorded.</td></tr>@endforelse
             </tbody></table>
         </section>
         <section class="counter-box">
             @php($balance = \App\Services\CounterMoney::decimal(\App\Services\CounterMoney::minor((string)$purchase->total_amount) - \App\Services\CounterMoney::minor((string)$purchase->paid_amount)))
             <h2>Supplier balance</h2>
-            <div class="counter-total">Total <strong>{{ $purchase->currency }} {{ number_format($purchase->total_amount,2) }}</strong></div>
-            <div class="counter-total">Outstanding <strong>{{ $purchase->currency }} {{ $balance }}</strong></div>
+            <div class="counter-total">Total <strong>USDT {{ number_format($purchase->total_amount,2) }}</strong></div>
+            <div class="counter-total">Outstanding <strong>USDT {{ $balance }}</strong></div>
             @if($balance !== '0.00' && $methods)
             <form method="post" action="{{ route('counter-finance.purchase.pay', $purchase->id) }}">@csrf
                 <input type="hidden" name="token" value="{{ old('token', (string) \Illuminate\Support\Str::uuid()) }}">

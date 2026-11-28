@@ -24,7 +24,7 @@
                 <label>Supplier reference<input name="reference" required></label>
                 <label>Purchase date<input type="date" name="purchase_date" value="{{ today()->toDateString() }}" required></label>
                 <label>Quantity<input type="number" name="quantity" min="1" value="1" required></label>
-                <label>Unit cost {{ $settings['currency'] ?? '' }}<input type="number" name="unit_cost" min=".01" step=".01" required></label>
+                <label>Unit cost USDT<input type="number" name="unit_cost" min=".01" step=".01" required></label>
                 <label class="span">Description<input name="description" required></label>
             </div>
             <button class="counter-primary" @disabled($suppliers->isEmpty() || !$settings)>Record purchase</button>
@@ -36,7 +36,7 @@
                 <label>Branch<select name="branch_id" required>@foreach($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
                 <label>Category<input name="category" required></label>
                 <label class="span">Description<input name="description" required></label>
-                <label>Amount {{ $settings['currency'] ?? '' }}<input name="amount" type="number" step=".01" min=".01" required></label>
+                <label>Amount USDT<input name="amount" type="number" step=".01" min=".01" required></label>
                 <label>Method<select name="method" required>@foreach($settings['methods'] ?? [] as $code=>$method)<option value="{{ $code }}">{{ $method['label'] }}</option>@endforeach</select></label>
                 <label class="span">Tender reference<input name="tender_ref"></label>
             </div>
@@ -46,12 +46,12 @@
             <h2>Close today's cashier totals</h2>
             <div class="counter-fields">
                 <label>Branch<select name="branch_id" required>@foreach($branches as $branch)<option value="{{ $branch->id }}">{{ $branch->name }}</option>@endforeach</select></label>
-                <label>Currency<input name="currency" maxlength="3" value="{{ $settings['currency'] ?? '' }}" required></label>
+                <label>Currency (USDT only)<input name="currency" value="USDT" readonly required></label>
                 <label>Opening cash<input name="opening_cash" type="number" min="0" step=".01" value="0.00"></label>
                 <label>Cash counted<input name="counted_cash" type="number" min="0" step=".01" required></label>
                 <label>Notes<input name="notes"></label>
             </div>
-            <p class="mb-2 text-xs text-slate-500">Closing locks today's payment, reversal and paid expense postings for this branch and currency.</p>
+            <p class="mb-2 text-xs text-slate-500">Closing locks today's payment, reversal and paid expense postings for this branch.</p>
             <button class="counter-primary" @disabled(!$settings)>Close cashier totals</button>
         </form>
     </div>
@@ -70,7 +70,7 @@
             <td><a href="{{ route('counter-finance.purchase.show', $purchase->id) }}">{{ $purchase->reference }}</a></td>
             <td>{{ $suppliers->firstWhere('id', $purchase->supplier_id)?->name }}<br>{{ $purchase->description }}</td>
             <td>{{ $branches->get($purchase->branch_id)?->name }}<br>{{ $purchase->purchase_date }}</td>
-            <td>{{ $purchase->currency }} {{ number_format($purchase->total_amount,2) }}</td><td>{{ number_format($purchase->paid_amount,2) }}</td>
+            <td>USDT {{ number_format($purchase->total_amount,2) }}</td><td>{{ number_format($purchase->paid_amount,2) }}</td>
             <td>{{ \App\Services\CounterMoney::decimal(\App\Services\CounterMoney::minor((string)$purchase->total_amount) - \App\Services\CounterMoney::minor((string)$purchase->paid_amount)) }}</td>
         </tr>@empty<tr><td colspan="6">No matching purchases.</td></tr>@endforelse
         </tbody></table>
@@ -80,13 +80,13 @@
     <div class="counter-contacts mt-4">
     <section class="counter-box"><h2>Recent paid expenses</h2>
         <table class="counter-table"><thead><tr><th>Description</th><th>Tender</th><th>Total</th></tr></thead><tbody>
-        @forelse($expenses as $expense)<tr><td>{{ $expense->description }}<br>{{ $expense->expense_date }}</td><td>{{ $expense->counter_method_label }} {{ $expense->counter_reference }}</td><td>{{ $expense->counter_currency }} {{ number_format($expense->amount,2) }}</td></tr>
+        @forelse($expenses as $expense)<tr><td>{{ $expense->description }}<br>{{ $expense->expense_date }}</td><td>{{ $expense->counter_method_label }} {{ $expense->counter_reference }}</td><td>USDT {{ number_format($expense->amount,2) }}</td></tr>
         @empty<tr><td colspan="3">No counter expenses recorded.</td></tr>@endforelse
         </tbody></table>
     </section>
     <section class="counter-box"><h2>Cashier closings</h2>
         <table class="counter-table"><thead><tr><th>Branch and date</th><th>Expected</th><th>Counted</th><th>Difference</th></tr></thead><tbody>
-        @forelse($closings as $closing)<tr><td>{{ $branches->get($closing->branch_id)?->name }}<br>{{ $closing->closing_date }} · {{ $closing->currency }}</td><td>{{ number_format($closing->expected_cash,2) }}</td><td>{{ number_format($closing->counted_cash,2) }}</td><td>{{ number_format($closing->difference,2) }}</td></tr>
+        @forelse($closings as $closing)<tr><td>{{ $branches->get($closing->branch_id)?->name }}<br>{{ $closing->closing_date }} · USDT</td><td>{{ number_format($closing->expected_cash,2) }}</td><td>{{ number_format($closing->counted_cash,2) }}</td><td>{{ number_format($closing->difference,2) }}</td></tr>
         @empty<tr><td colspan="4">No closures recorded.</td></tr>@endforelse
         </tbody></table>
     </section>

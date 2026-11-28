@@ -10,6 +10,7 @@ use App\Models\Shipment;
 use App\Models\User;
 use Database\Seeders\LocalDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -35,6 +36,9 @@ class CounterCheckoutTest extends TestCase
         $payment = Payment::firstOrFail();
 
         $this->assertEquals($shipment->id, $invoice->counter_shipment_id);
+        $this->assertSame('USDT', $shipment->currency);
+        $this->assertSame('USDT', $invoice->currency);
+        $this->assertSame('USDT', $invoice->counter_details['currency']);
         $this->assertSame('29.00', $invoice->total_amount);
         $this->assertSame('29.00', $shipment->total_freight);
         $this->assertSame('12.30', $invoice->paid_amount);
@@ -57,7 +61,7 @@ class CounterCheckoutTest extends TestCase
         $this->get('/pos/sales?q='.$shipment->awb_number.'&csv=1')->assertOk()->assertDownload('counter-sales.csv');
         $this->get('/shipments/'.$shipment->id)->assertOk();
         $this->get('/track/'.$shipment->awb_number)->assertOk()->assertDontSee('Fictional Sender')->assertDontSee('Fictional Receiver');
-        $this->get(route('pos.show', $invoice))->assertOk()->assertSee('XTS 16.70');
+        $this->get(route('pos.show', $invoice))->assertOk()->assertSee('USDT 16.70');
         foreach (['invoice', 'receipt', 'waybill', 'label'] as $type) {
             $this->get(route('pos.document', [$invoice->id, $type]))->assertOk()->assertSee($shipment->awb_number);
             $this->get(route('pos.document', [$invoice->id, $type, 'pdf' => 1]))
@@ -154,7 +158,10 @@ class CounterCheckoutTest extends TestCase
             }, array_values($settings[$section]));
         }
         $form['services']['standard']['base'] = '19.40';
+        $form['currency'] = 'PKR';
         $this->actingAs($admin)->get('/pos/settings')->assertOk();
+        $this->post('/pos/settings', $form)->assertSessionHasErrors('currency');
+        $form['currency'] = 'USDT';
         $this->post('/pos/settings', $form)->assertRedirect();
         $this->assertDatabaseHas('counter_audit_logs', ['employee_id' => $admin->id, 'event' => 'settings.updated']);
         $this->actingAs($this->user('north'))->postJson('/pos', $data)->assertConflict();
@@ -176,8 +183,8 @@ class CounterCheckoutTest extends TestCase
             && $rows[$north->branch_id]['received'] === 1 && $rows[$north->branch_id]['closing'] === 1)->assertDontSee('Operating P&amp;L', false);
         $this->get('/pos/reports?branch='.$this->user('south')->branch_id)->assertForbidden();
         $this->actingAs($this->user('finance'))->get('/pos/reports?period=monthly')->assertOk()
-            ->assertViewHas('financeRows', fn ($rows) => $rows[$north->branch_id.':XTS']['receivable'] === 1670
-                && $rows[$north->branch_id.':XTS']['income'] === 1230 && $rows[$north->branch_id.':XTS']['profit'] === 2900);
+            ->assertViewHas('financeRows', fn ($rows) => $rows[$north->branch_id.':USDT']['receivable'] === 1670
+                && $rows[$north->branch_id.':USDT']['income'] === 1230 && $rows[$north->branch_id.':USDT']['profit'] === 2900);
         $this->get('/pos/reports?csv=1')->assertOk()->assertDownload('courier-report.csv');
     }
 
@@ -214,6 +221,59 @@ class CounterCheckoutTest extends TestCase
         $this->actingAs($rider)->post('/delivery/record-delivery', $delivery)->assertRedirect();
         $this->assertSame('delivered', $shipment->fresh()->status);
         $this->assertNull($shipment->fresh()->secure_delivery_code);
+    }
+
+    public function test_usdt_metadata_migration_preserves_amounts_and_legacy_null_shipments(): void
+    {
+        $this->actingAs($this->user('north'));
+        $this->post('/pos', $this->order())->assertRedirect();
+        $second = $this->order();
+        $second['reference_no'] = 'FIXTURE-REF-2';
+        $this->post('/pos', $second)->assertRedirect();
+        $this->assertDatabaseCount('shipments', 2);
+        $invoices = Invoice::orderBy('id')->get();
+        $shipments = Shipment::orderBy('id')->get();
+        $amounts = [
+            'invoices' => $invoices->mapWithKeys(fn ($row) => [$row->id => [$row->total_amount, $row->paid_amount]])->all(),
+            'shipments' => $shipments->mapWithKeys(fn ($row) => [$row->id => $row->total_freight])->all(),
+            'payments' => Payment::orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => $row->amount])->all(),
+            'lines' => DB::table('journal_entry_lines')->orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => [$row->debit, $row->credit]])->all(),
+        ];
+        $company = $this->user('admin')->company;
+        $settings = $company->settings;
+        $settings['courier_pos']['currency'] = 'XTS';
+        $company->update(['currency' => 'PKR', 'currency_symbol' => '₹', 'settings' => $settings]);
+        $shipments[0]->update(['currency' => null]);
+        $shipments[1]->update(['currency' => 'XTS']);
+        $invoices[0]->update(['currency' => null]);
+        $details = $invoices[1]->counter_details;
+        $details['currency'] = 'XTS';
+        $invoices[1]->update(['currency' => 'XTS', 'counter_details' => $details]);
+        foreach (DB::table('ledger_accounts')->where('company_id', $company->id)->where('account_code', 'like', 'POS-%')->get() as $account) {
+            DB::table('ledger_accounts')->where('id', $account->id)->update([
+                'account_code' => str_replace('POS-USDT-', 'POS-XTS-', $account->account_code),
+                'account_name' => preg_replace('/\AUSDT /', 'XTS ', $account->account_name),
+            ]);
+        }
+        DB::table('journal_entries')->where('company_id', $company->id)->where('reference_type', 'like', 'pos_%')
+            ->update(['description' => 'XTS POS ENTRY']);
+
+        $migration = require database_path('migrations/2026_11_29_000000_normalize_currency_to_usdt.php');
+        $migration->up();
+
+        $this->assertNull(Shipment::findOrFail($shipments[0]->id)->currency);
+        $this->assertSame('USDT', Shipment::findOrFail($shipments[1]->id)->currency);
+        $this->assertSame(['USDT', 'USDT'], Invoice::orderBy('id')->pluck('currency')->all());
+        $this->assertSame('USDT', Invoice::findOrFail($invoices[1]->id)->counter_details['currency']);
+        $this->assertSame('USDT', $company->fresh()->settings['courier_pos']['currency']);
+        $this->assertSame('USDT', $company->fresh()->currency);
+        $this->assertSame('USDT', $company->fresh()->currency_symbol);
+        $this->assertSame(0, DB::table('ledger_accounts')->where('company_id', $company->id)->where('account_code', 'like', 'POS-XTS-%')->count());
+        $this->assertTrue(DB::table('journal_entries')->where('company_id', $company->id)->where('reference_type', 'like', 'pos_%')->where('description', 'USDT POS ENTRY')->exists());
+        $this->assertSame($amounts['invoices'], Invoice::orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => [$row->total_amount, $row->paid_amount]])->all());
+        $this->assertSame($amounts['shipments'], Shipment::orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => $row->total_freight])->all());
+        $this->assertSame($amounts['payments'], Payment::orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => $row->amount])->all());
+        $this->assertSame($amounts['lines'], DB::table('journal_entry_lines')->orderBy('id')->get()->mapWithKeys(fn ($row) => [$row->id => [$row->debit, $row->credit]])->all());
     }
 
     private function user(string $account): User

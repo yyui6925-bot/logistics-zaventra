@@ -14,7 +14,7 @@ class NotificationService
     public function sendBookingNotification(Shipment $shipment): void
     {
         $content = sprintf(
-            'Hello %s, your shipment with AWB %s has been booked to %s. Total: $%s. Track online anytime.',
+            'Hello %s, your shipment with AWB %s has been booked to %s. Total: USDT %s. Track online anytime.',
             $shipment->sender_name,
             $shipment->awb_number,
             $shipment->receiver_city,
@@ -46,7 +46,7 @@ class NotificationService
         );
 
         if ($shipment->isCod()) {
-            $content .= sprintf(' Cash on Delivery amount to pay: $%s.', number_format($shipment->cod_amount, 2));
+            $content .= sprintf(' Cash on Delivery amount to pay: USDT %s.', number_format($shipment->cod_amount, 2));
         }
 
         $this->logNotification($shipment->company_id, 'sms', $shipment->receiver_phone, 'Out For Delivery', $content);

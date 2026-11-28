@@ -40,12 +40,12 @@
 <table>
     @if($type!=='receipt')
     @foreach(['base_freight' => 'Weight charge', 'destination_fee' => 'Destination charge', 'additional_fee' => 'Additional charges', 'gst_tax' => 'Tax'] as $key => $title)
-    <tr><td>{{ $title }}</td><td class="number">{{ $sale->currency }} {{ $sale->counter_details[$key] }}</td></tr>
+    <tr><td>{{ $title }}</td><td class="number">USDT {{ $sale->counter_details[$key] }}</td></tr>
     @endforeach
     @endif
-    <tr><th>Total payable</th><th class="number">{{ $sale->currency }} {{ $sale->total_amount }}</th></tr>
-    <tr><td>Net received</td><td class="number">{{ $sale->currency }} {{ $sale->paid_amount }}</td></tr>
-    <tr><th>Outstanding</th><th class="number">{{ $sale->currency }} {{ $sale->outstanding() }}</th></tr>
+    <tr><th>Total payable</th><th class="number">USDT {{ $sale->total_amount }}</th></tr>
+    <tr><td>Net received</td><td class="number">USDT {{ $sale->paid_amount }}</td></tr>
+    <tr><th>Outstanding</th><th class="number">USDT {{ $sale->outstanding() }}</th></tr>
 </table>
 @if($type==='receipt')
 <h2>Recorded payments</h2>

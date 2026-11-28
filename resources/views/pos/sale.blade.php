@@ -26,7 +26,7 @@
             @forelse($sale->payments->sortBy('id') as $payment)
                 <tr>
                     <td>{{ $payment->created_at->format('Y-m-d H:i:s') }}</td><td>{{ $payment->method_label }}<br>{{ $payment->reference_no }}</td>
-                    <td>{{ $sale->currency }} {{ $payment->amount }}</td><td>{{ $payment->employee?->name }}</td>
+                    <td>USDT {{ $payment->amount }}</td><td>{{ $payment->employee?->name }}</td>
                     <td>
                         @if($payment->reverses_id) {{ $payment->notes }}
                         @elseif($sale->payments->contains('reverses_id', $payment->id)) Reversed
@@ -44,9 +44,9 @@
     </div>
     <section class="counter-box">
         <h2>Balance</h2>
-        <div class="counter-total">Invoice <strong>{{ $sale->currency }} {{ $sale->total_amount }}</strong></div>
-        <div class="counter-total">Net received <strong>{{ $sale->currency }} {{ $sale->paid_amount }}</strong></div>
-        <div class="counter-total">Outstanding <strong>{{ $sale->currency }} {{ $sale->outstanding() }}</strong></div>
+        <div class="counter-total">Invoice <strong>USDT {{ $sale->total_amount }}</strong></div>
+        <div class="counter-total">Net received <strong>USDT {{ $sale->paid_amount }}</strong></div>
+        <div class="counter-total">Outstanding <strong>USDT {{ $sale->outstanding() }}</strong></div>
         @if($sale->payment_status !== 'paid' && $sale->counterShipment->status !== 'cancelled' && $methods)
         <form class="mt-4" method="post" action="{{ route('pos.payment', $sale->id) }}">@csrf
             <input type="hidden" name="payment_token" value="{{ old('payment_token', (string) \Illuminate\Support\Str::uuid()) }}">

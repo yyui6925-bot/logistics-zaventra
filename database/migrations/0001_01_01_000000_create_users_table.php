@@ -17,8 +17,8 @@ return new class extends Migration
             $table->string('code')->unique();
             $table->string('email')->nullable();
             $table->string('phone')->nullable();
-            $table->string('currency')->default('INR');
-            $table->string('currency_symbol')->default('₹');
+            $table->string('currency')->default('USDT');
+            $table->string('currency_symbol')->default('USDT');
             $table->text('address')->nullable();
             $table->string('city')->nullable();
             $table->string('state')->nullable();

@@ -27,7 +27,7 @@
                 <tr>
                     <td><a href="{{ route('pos.show', $sale->id) }}">{{ $sale->counterShipment?->awb_number }}</a><br>{{ $sale->invoice_number }}</td>
                     <td>{{ $sale->counterShipment?->sender_name }}</td><td>{{ $sale->branch?->name }}<br>{{ $sale->employee?->name }}</td>
-                    <td>{{ $sale->currency }} {{ $sale->total_amount }}</td><td>{{ $sale->paid_amount }}</td><td>{{ $sale->outstanding() }}</td>
+                    <td>USDT {{ $sale->total_amount }}</td><td>{{ $sale->paid_amount }}</td><td>{{ $sale->outstanding() }}</td>
                     <td>{{ $sale->payments->whereNull('reverses_id')->pluck('method_label')->unique()->implode(', ') ?: '—' }}</td>
                     <td>{{ ucfirst($sale->payment_status) }}<br>{{ $sale->created_at->format('Y-m-d H:i') }}</td>
                 </tr>

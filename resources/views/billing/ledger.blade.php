@@ -36,7 +36,7 @@
                         <td class="px-6 py-3 font-semibold text-slate-800">{{ $acc->account_name }}</td>
                         <td class="px-6 py-3 uppercase text-[10px] font-bold text-slate-500">{{ $acc->account_type }}</td>
                         <td class="px-6 py-3 text-right font-bold text-sm text-slate-900">
-                            ₹{{ number_format($acc->current_balance, 2) }}
+                            USDT {{ number_format($acc->current_balance, 2) }}
                         </td>
                     </tr>
                     @empty
@@ -75,9 +75,9 @@
                         </span>
                         <div>
                             @if($line->debit > 0)
-                                <span class="font-bold text-slate-900">Dr: ₹{{ number_format($line->debit, 2) }}</span>
+                                <span class="font-bold text-slate-900">Dr: USDT {{ number_format($line->debit, 2) }}</span>
                             @else
-                                <span class="font-bold text-slate-600">Cr: ₹{{ number_format($line->credit, 2) }}</span>
+                                <span class="font-bold text-slate-600">Cr: USDT {{ number_format($line->credit, 2) }}</span>
                             @endif
                         </div>
                     </div>

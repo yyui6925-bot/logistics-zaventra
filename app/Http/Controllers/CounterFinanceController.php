@@ -45,7 +45,7 @@ class CounterFinanceController extends Controller
                 fputcsv($file, ['Reference','Supplier','Branch ID','Date','Description','Quantity','Unit cost','Currency','Total','Paid','Outstanding'], escape: '');
                 foreach ($base->lazyById(200) as $row) {
                     $balance = CounterMoney::decimal(CounterMoney::minor((string) $row->total_amount) - CounterMoney::minor((string) $row->paid_amount));
-                    $cells = [$row->reference, $suppliers->firstWhere('id', $row->supplier_id)?->name, $row->branch_id, $row->purchase_date, $row->description, $row->quantity, $row->unit_cost, $row->currency, $row->total_amount, $row->paid_amount, $balance];
+                    $cells = [$row->reference, $suppliers->firstWhere('id', $row->supplier_id)?->name, $row->branch_id, $row->purchase_date, $row->description, $row->quantity, $row->unit_cost, config('app.currency'), $row->total_amount, $row->paid_amount, $balance];
                     fputcsv($file, array_map(fn ($cell) => preg_match('/\A[\s]*[=+@-]/u', (string) $cell) ? "'".$cell : $cell, $cells), escape: '');
                 }
                 fclose($file);
@@ -187,8 +187,8 @@ class CounterFinanceController extends Controller
 
                 return;
             }
-            $method = $this->method($company, $data);
             $currency = $this->currency($company);
+            $method = $this->method($company, $data);
             $this->ledger->ensureOpen($company->id, $branch->id, $currency);
             $amount = CounterMoney::minor((string) $data['amount']);
             $expense = Expense::create([
@@ -207,7 +207,7 @@ class CounterFinanceController extends Controller
     public function close(Request $request)
     {
         $data = $request->validate([
-            'branch_id' => 'required|integer', 'currency' => 'required|regex:/\A[A-Z]{3}\z/',
+            'branch_id' => 'required|integer', 'currency' => 'required|in:USDT',
             'opening_cash' => ['nullable','numeric','min:0','max:99999999.99','regex:/\A\d+(\.\d{1,2})?\z/'],
             'counted_cash' => ['required','numeric','min:0','max:99999999.99','regex:/\A\d+(\.\d{1,2})?\z/'],
             'notes' => 'nullable|string|max:255',
@@ -279,10 +279,9 @@ class CounterFinanceController extends Controller
 
     private function currency(Company $company): string
     {
-        $currency = CounterCheckoutService::configuration($company)['currency'] ?? null;
-        abort_unless($currency, 422, 'Configure a counter currency first.');
+        abort_unless(! empty($company->settings['courier_pos']), 422, 'Configure the counter first.');
 
-        return $currency;
+        return config('app.currency');
     }
 
     private function method(Company $company, array $data): array

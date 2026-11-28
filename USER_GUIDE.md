@@ -15,10 +15,11 @@
 
 ## Accounts and reporting
 
+- All monetary amounts use **USDT only**. Existing numeric amounts are not converted or recalculated when currency metadata is normalized.
 - **Purchases & accounts** supports suppliers, purchase records, partial supplier payments and paid operating expenses. Use one supplier bill record per reference. Do not enter a supplier payment again as an operating expense.
-- At daily close, enter float and counted cash for the branch and currency. Expected cash is float plus net receipts less cash paid out. Confirm the variance before closing; later postings for that branch and currency must use a subsequent open day. The close captures recorded tenders and the responsible employee.
-- **Courier reports** provides daily, monthly and custom periods. CSV and print use the chosen branch and dates. Financial reports retain separate currency totals. Operating P&L uses posted revenue and expenses, excluding tax and payment transfers. Stock history before the opening import remains in the legacy shipment timeline.
-- Administrators use **Counter settings** to configure allowed services, countries, branch-city destinations, rates, documents, currency, taxes, payment method rules and print templates. They use **Branch staff** to assign branches and access roles. Approved methods and rules should be supplied before client acceptance.
+- At daily close, enter float and counted cash for the branch. Expected cash is float plus net receipts less cash paid out. Confirm the variance before closing; later postings for that branch must use a subsequent open day. The close captures recorded tenders and the responsible employee.
+- **Courier reports** provides daily, monthly and custom periods. CSV and print use the chosen branch and dates. All financial totals are in USDT. Operating P&L uses posted revenue and expenses, excluding tax and payment transfers. Stock history before the opening import remains in the legacy shipment timeline.
+- Administrators use **Counter settings** to configure allowed services, countries, branch-city destinations, rates, documents, taxes, payment method rules and print templates. Currency is fixed to USDT and is not editable. They use **Branch staff** to assign branches and access roles. Approved methods and rules should be supplied before client acceptance.
 
 ## Back up and restore
 

@@ -54,8 +54,8 @@ class DatabaseSeeder extends Seeder
             'code' => 'TRL',
             'email' => 'ops@thrumble.logistics',
             'phone' => '+91 22 2650 1000',
-            'currency' => 'INR',
-            'currency_symbol' => '₹',
+            'currency' => 'USDT',
+            'currency_symbol' => 'USDT',
             'address' => 'Plot No. C-59, G Block, Bandra Kurla Complex (BKC)',
             'city' => 'Mumbai',
             'state' => 'Maharashtra',
@@ -212,10 +212,10 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // 5. Rate Cards & Slabs (Realistic in Indian Rupees ₹)
+        // 5. Rate Cards & Slabs (USDT)
         $rateCard = RateCard::create([
             'company_id' => $company->id,
-            'name' => 'Standard Commercial Tariff (INR)',
+            'name' => 'Standard Commercial Tariff (USDT)',
             'code' => 'RATE-STD',
             'service_type' => 'standard',
             'is_default' => true,

@@ -22,7 +22,10 @@ class CounterCheckoutService
 
     public static function configuration(Company $company): array
     {
-        return $company->settings['courier_pos'] ?? [];
+        $settings = $company->settings['courier_pos'] ?? [];
+        $settings['currency'] = config('app.currency');
+
+        return $settings;
     }
 
     public function quote(User $actor, Company $company, array $data): array
