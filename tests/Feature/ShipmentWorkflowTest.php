@@ -5,20 +5,19 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Company;
 use App\Models\Customer;
-use App\Models\DeliveryAttempt;
 use App\Models\Hub;
 use App\Models\Invoice;
 use App\Models\PostalCode;
 use App\Models\ServiceZone;
 use App\Models\Shipment;
 use App\Models\User;
+use App\Services\CodCollectionService;
 use App\Services\CodSettlementService;
 use App\Services\DeliveryAssignmentService;
 use App\Services\DeliveryProofService;
 use App\Services\HubProcessingService;
 use App\Services\ManifestService;
 use App\Services\ShipmentBookingService;
-use App\Services\ShipmentTrackingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,10 +26,15 @@ class ShipmentWorkflowTest extends TestCase
     use RefreshDatabase;
 
     protected Company $company;
+
     protected Branch $branch;
+
     protected Hub $originHub;
+
     protected Hub $destHub;
+
     protected User $rider;
+
     protected Customer $customer;
 
     protected function setUp(): void
@@ -103,12 +107,110 @@ class ShipmentWorkflowTest extends TestCase
         $this->assertCount(1, $shipment->trackingEvents);
 
         // Test public tracking endpoint
-        $response = $this->get('/track/' . $shipment->awb_number);
+        $response = $this->get('/track/'.$shipment->awb_number);
         $response->assertStatus(200);
         $response->assertSee($shipment->awb_number);
         $response->assertSee($shipment->trackingEvents->first()->status_title);
         $response->assertSee($shipment->trackingEvents->first()->description);
         $response->assertDontSee('Jane Doe');
+    }
+
+    public function test_unpaid_booked_shipment_can_be_cancelled_from_its_record(): void
+    {
+        $admin = User::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'name' => 'Admin Demo',
+            'email' => 'admin-cancel@test.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $shipment = Shipment::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'awb_number' => 'TL-CANCEL-1',
+            'sender_name' => 'Sender',
+            'sender_phone' => '1112223333',
+            'sender_address' => '100 Main St',
+            'sender_city' => 'New York',
+            'sender_postal_code' => '10001',
+            'receiver_name' => 'Receiver',
+            'receiver_phone' => '4445556666',
+            'receiver_address' => '200 State St',
+            'receiver_city' => 'Chicago',
+            'receiver_postal_code' => '60601',
+            'status' => 'booked',
+            'payment_status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('shipments.show', $shipment->id))
+            ->assertOk()
+            ->assertSee('Cancel Shipment');
+
+        $this->from(route('shipments.show', $shipment->id))
+            ->post(route('shipments.update_status', $shipment->id), ['status' => 'cancelled'])
+            ->assertRedirect(route('shipments.show', $shipment->id))
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $shipment->fresh()->status);
+        $this->assertDatabaseHas('shipment_tracking_events', ['shipment_id' => $shipment->id, 'status' => 'cancelled']);
+    }
+
+    public function test_invalid_cancellation_returns_clear_message_without_changing_shipment(): void
+    {
+        $admin = User::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'name' => 'Admin Demo',
+            'email' => 'admin-conflict@test.com',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+            'status' => 'active',
+        ]);
+        $shipment = Shipment::create([
+            'company_id' => $this->company->id,
+            'branch_id' => $this->branch->id,
+            'awb_number' => 'TL-CANCEL-2',
+            'sender_name' => 'Sender',
+            'sender_phone' => '1112223333',
+            'sender_address' => '100 Main St',
+            'sender_city' => 'New York',
+            'sender_postal_code' => '10001',
+            'receiver_name' => 'Receiver',
+            'receiver_phone' => '4445556666',
+            'receiver_address' => '200 State St',
+            'receiver_city' => 'Chicago',
+            'receiver_postal_code' => '60601',
+            'status' => 'received_at_hub',
+            'payment_status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('shipments.show', $shipment->id))
+            ->assertOk()
+            ->assertSee('Cancellation is not available for this shipment')
+            ->assertDontSee(route('shipments.update_status', $shipment->id), false);
+
+        $this->from(route('shipments.show', $shipment->id))
+            ->post(route('shipments.update_status', $shipment->id), ['status' => 'cancelled'])
+            ->assertRedirect(route('shipments.show', $shipment->id))
+            ->assertSessionHas('error', 'Only unpaid booked shipments can be cancelled. Use the scan, manifest, pickup, or delivery workflow for this shipment.');
+
+        $this->assertSame('received_at_hub', $shipment->fresh()->status);
+        $this->assertDatabaseMissing('shipment_tracking_events', ['shipment_id' => $shipment->id, 'status' => 'cancelled']);
+
+        $shipment->update(['status' => 'booked', 'payment_status' => 'paid']);
+        $this->get(route('shipments.show', $shipment->id))
+            ->assertOk()
+            ->assertSee('Cancellation is not available for this shipment')
+            ->assertDontSee(route('shipments.update_status', $shipment->id), false);
+        $this->post(route('shipments.update_status', $shipment->id), ['status' => 'cancelled'])
+            ->assertRedirect(route('shipments.show', $shipment->id))
+            ->assertSessionHas('error', 'Only unpaid booked shipments can be cancelled. Use the scan, manifest, pickup, or delivery workflow for this shipment.');
+        $this->assertSame('booked', $shipment->fresh()->status);
+        $this->assertSame('paid', $shipment->fresh()->payment_status);
     }
 
     public function test_hub_inbound_and_manifest_dispatch(): void
@@ -208,7 +310,7 @@ class ShipmentWorkflowTest extends TestCase
         // Test COD Settlement generation for merchant
         $settlementService = app(CodSettlementService::class);
         $this->assertNull($settlementService->generateSettlement($this->customer));
-        app(\App\Services\CodCollectionService::class)->depositToBranch($shipment->codCollection, $this->rider->id);
+        app(CodCollectionService::class)->depositToBranch($shipment->codCollection, $this->rider->id);
         $settlement = $settlementService->generateSettlement($this->customer);
 
         $this->assertNotNull($settlement);
@@ -325,10 +427,9 @@ class ShipmentWorkflowTest extends TestCase
         $this->assertEquals('API-ORD-555', $data['reference_number']);
 
         // 2. Track via API
-        $trackResponse = $this->getJson('/api/v1/shipments/track/' . $data['awb_number']);
+        $trackResponse = $this->getJson('/api/v1/shipments/track/'.$data['awb_number']);
         $trackResponse->assertStatus(200);
         $this->assertEquals($data['awb_number'], $trackResponse->json('data.awb_number'));
         $this->assertEquals('booked', $trackResponse->json('data.status'));
     }
 }
-

@@ -200,3 +200,10 @@ The active branch is the Phase 6 verification checkout. Local acceptance uses fi
 - Corrected the public tracking timeline to render each milestone title, location, and description instead of blank text, and aligned the example AWB with the fictional `TL100003` fixture.
 - Added regression assertions for milestone title and description rendering. Final configured suite: 34 passed with 393 assertions and 1 opt-in MySQL concurrency test skipped; Blade compilation and whitespace checks passed.
 - Confirmed `TL100003` exists in the preserved local demo but not in the separate TiDB Preview. Inserted only that missing fictional shipment and its four milestones inside one transaction after a read-only preflight; no existing Preview record was overwritten or deleted. Public tracking now returns HTTP 200 with the AWB, status, locations, and descriptions, with no browser console errors.
+
+## Phase 6 follow-up — shipment cancellation correction (2026-11-29)
+
+- Removed the misleading manual “Transition Status” control. The shipment record now offers “Cancel Shipment” only for unpaid booked shipments and otherwise directs operational users to the scan, manifest, pickup, or delivery workflow.
+- Replaced the generic HTTP 409 response with a clear redirect and session error when an ineligible cancellation is submitted directly. The server-side rule still rejects paid, partially paid, collected, and non-booked shipments without changing their status, custody, tracking events, invoice, or ledger.
+- Added regression coverage for valid cancellation, hub-received shipment rejection, and paid booked shipment rejection. Final configured SQLite suite: 36 passed with 416 assertions and 1 opt-in MySQL concurrency test skipped; PHP syntax, Pint, Blade compilation, route registration, and whitespace checks passed.
+- Vercel remains a public fictional Preview only. Commercial licensing, client business-rule acceptance, physical hardware validation, final security review, Ubuntu VPS rehearsal, and commercial Production remain open release gates.

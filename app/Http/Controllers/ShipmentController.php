@@ -174,8 +174,9 @@ class ShipmentController extends Controller
             ->findOrFail($id);
 
         $labelData = $this->labelService->generateLabelData($shipment);
+        $canCancel = $this->canCancel($shipment);
 
-        return view('shipments.show', compact('shipment', 'labelData'));
+        return view('shipments.show', compact('shipment', 'labelData', 'canCancel'));
     }
 
     public function label($id)
@@ -233,10 +234,12 @@ class ShipmentController extends Controller
             'description' => 'nullable|string',
         ]);
 
-        DB::transaction(function () use ($shipment, $validated): void {
+        $result = DB::transaction(function () use ($shipment, $validated) {
             Company::lockForUpdate()->findOrFail($shipment->company_id);
             $shipment = Shipment::lockForUpdate()->findOrFail($shipment->id);
-            abort_unless($shipment->status === 'booked' && ! in_array($shipment->payment_status, ['paid', 'partial', 'collected'], true), 409, 'Only unpaid booked shipments can be cancelled here.');
+            if (! $this->canCancel($shipment)) {
+                return back()->with('error', 'Only unpaid booked shipments can be cancelled. Use the scan, manifest, pickup, or delivery workflow for this shipment.');
+            }
             $this->trackingService->updateStatus(
                 shipment: $shipment,
                 newStatus: 'cancelled',
@@ -253,6 +256,11 @@ class ShipmentController extends Controller
             }
         }, 5);
 
-        return back()->with('success', 'Shipment cancelled.');
+        return $result ?? back()->with('success', 'Shipment cancelled.');
+    }
+
+    private function canCancel(Shipment $shipment): bool
+    {
+        return $shipment->status === 'booked' && ! in_array($shipment->payment_status, ['paid', 'partial', 'collected'], true);
     }
 }

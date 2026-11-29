@@ -198,7 +198,7 @@
         <div class="space-y-6">
             <!-- Manual Status Update Form -->
             <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
-                <h3 class="font-bold text-slate-900 text-sm">Operational Status Action</h3>
+                <h3 class="font-bold text-slate-900 text-sm">Shipment Actions</h3>
 
                 @if((auth()->user()->isAdmin() || in_array(auth()->user()->role, ['branch_manager','hub_manager'], true)) && in_array($shipment->status, ['booked','picked_up','received_at_hub','sorted','bagged','in_transit','out_for_delivery','failed_attempt'], true))
                 <form action="{{ route('shipments.issue_code', $shipment->id) }}" method="post" target="_blank" class="mb-4">@csrf
@@ -206,29 +206,29 @@
                 </form>
                 @endif
                 @if(auth()->user()->isAdmin() || in_array(auth()->user()->role, ['operations', 'hub_manager', 'branch_manager'], true))
-                <form action="{{ route('shipments.update_status', $shipment->id) }}" method="POST" class="space-y-3 text-xs">
-                    @csrf
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">Transition Status</label>
-                        <select name="status" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
-                            <option value="cancelled" {{ $shipment->status == 'cancelled' ? 'selected' : '' }}>Cancelled</option>
-                        </select>
-                    </div>
+                    @if($canCancel)
+                    <form action="{{ route('shipments.update_status', $shipment->id) }}" method="POST" class="space-y-3 text-xs">
+                        @csrf
+                        <input type="hidden" name="status" value="cancelled">
+                        <p class="text-slate-500">Only unpaid booked shipments can be cancelled.</p>
 
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">Current Location (Optional)</label>
-                        <input type="text" name="location" placeholder="e.g. Mumbai Gateway Hub, BOM" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
-                    </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Current Location (Optional)</label>
+                            <input type="text" name="location" placeholder="e.g. Mumbai Gateway Hub, BOM" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
+                        </div>
 
-                    <div>
-                        <label class="block font-semibold text-slate-600 mb-1">Remarks / Note</label>
-                        <input type="text" name="description" placeholder="Operational note..." class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
-                    </div>
+                        <div>
+                            <label class="block font-semibold text-slate-600 mb-1">Remarks / Note</label>
+                            <input type="text" name="description" placeholder="Operational note..." class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500">
+                        </div>
 
-                    <button type="submit" class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition">
-                        Update Status
-                    </button>
-                </form>
+                        <button type="submit" class="w-full py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
+                            Cancel Shipment
+                        </button>
+                    </form>
+                    @else
+                    <p class="text-xs text-slate-500">Cancellation is not available for this shipment. Use the scan, manifest, pickup, or delivery workflow to change its operational status.</p>
+                    @endif
                 @endif
             </div>
 
