@@ -199,4 +199,4 @@ The active branch is the Phase 6 verification checkout. Local acceptance uses fi
 
 - Corrected the public tracking timeline to render each milestone title, location, and description instead of blank text, and aligned the example AWB with the fictional `TL100003` fixture.
 - Added regression assertions for milestone title and description rendering. Final configured suite: 34 passed with 393 assertions and 1 opt-in MySQL concurrency test skipped; Blade compilation and whitespace checks passed.
-- Confirmed `TL100003` exists in the preserved local demo but not in the separate TiDB Preview. The Preview database must receive the fictional fixture before that AWB can resolve publicly; no existing Preview records may be overwritten or deleted.
+- Confirmed `TL100003` exists in the preserved local demo but not in the separate TiDB Preview. Inserted only that missing fictional shipment and its four milestones inside one transaction after a read-only preflight; no existing Preview record was overwritten or deleted. Public tracking now returns HTTP 200 with the AWB, status, locations, and descriptions, with no browser console errors.
