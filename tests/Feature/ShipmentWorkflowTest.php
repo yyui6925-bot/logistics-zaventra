@@ -106,6 +106,8 @@ class ShipmentWorkflowTest extends TestCase
         $response = $this->get('/track/' . $shipment->awb_number);
         $response->assertStatus(200);
         $response->assertSee($shipment->awb_number);
+        $response->assertSee($shipment->trackingEvents->first()->status_title);
+        $response->assertSee($shipment->trackingEvents->first()->description);
         $response->assertDontSee('Jane Doe');
     }
 

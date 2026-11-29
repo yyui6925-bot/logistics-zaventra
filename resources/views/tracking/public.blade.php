@@ -32,7 +32,7 @@
 
             <form action="{{ route('tracking.public') }}" method="GET" class="max-w-lg mx-auto flex flex-col sm:flex-row gap-2 pt-2">
                 <div class="relative flex-1">
-                    <input type="text" name="awb" value="{{ $searchAwb }}" placeholder="e.g. TL100001, TL100004..." required class="w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-xl font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-sm transition">
+                    <input type="text" name="awb" value="{{ $searchAwb }}" placeholder="Enter AWB, e.g. TL100003" required class="w-full pl-10 pr-4 py-3 bg-white border border-slate-300 rounded-xl font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-600 shadow-sm transition">
                     <i data-lucide="package" class="w-5 h-5 text-slate-400 absolute left-3 top-3.5"></i>
                 </div>
                 <button type="submit" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-1.5">
@@ -124,12 +124,14 @@
 
                         <div class="text-xs">
                             <div class="flex items-center justify-between">
-                                <span class="font-bold text-slate-900 text-sm">{{ ucwords(str_replace('_', ' ', $ev->status)) }}</span>
+                                <span class="font-bold text-slate-900 text-sm">{{ $ev->status_title ?: ucwords(str_replace('_', ' ', $ev->status)) }}</span>
                                 <span class="text-slate-400 font-mono text-[11px]">{{ $ev->event_time->format('d M Y, h:i A') }}</span>
                             </div>
-                            <span class="text-slate-500 text-xs"></span>
+                            @if($ev->location)
+                                <p class="text-slate-500 mt-1 text-xs">{{ $ev->location }}</p>
+                            @endif
                             @if($ev->description)
-                                <p class="text-slate-600 mt-1 bg-slate-50 p-2 rounded border border-slate-100 text-xs"></p>
+                                <p class="text-slate-600 mt-1 bg-slate-50 p-2 rounded border border-slate-100 text-xs">{{ $ev->description }}</p>
                             @endif
                         </div>
                     </div>

@@ -194,3 +194,9 @@ The active branch is the Phase 6 verification checkout. Local acceptance uses fi
 - Backed up the main demo to `storage/app/private/main-demo-before-usdt-20261128220717.sqlite`, then applied the migration without resetting or deleting data. Pre/post shipment freight remained `120.81`; invoice, payment and journal totals remained zero; all three legacy shipment currencies remained `NULL`. SQLite integrity and foreign-key checks passed.
 - Applied the equivalent metadata-only migration to the fictional TiDB Preview after confirming no cashier-close or POS-ledger collisions. Company and POS metadata changed from INR/XTS to USDT; all transaction tables remained empty, seven standard ledger accounts retained a `0.00` balance, and migration batch 13 was recorded. No Preview secret was printed or committed.
 - Updated `USER_GUIDE.md` and `DEPLOYMENT.md` for USDT-only operation and safe metadata migration. Vercel remains a public fictional Preview only; commercial Production and all existing release gates remain unapproved and open.
+
+## Phase 6 follow-up — public tracking correction (2026-11-29)
+
+- Corrected the public tracking timeline to render each milestone title, location, and description instead of blank text, and aligned the example AWB with the fictional `TL100003` fixture.
+- Added regression assertions for milestone title and description rendering. Final configured suite: 34 passed with 393 assertions and 1 opt-in MySQL concurrency test skipped; Blade compilation and whitespace checks passed.
+- Confirmed `TL100003` exists in the preserved local demo but not in the separate TiDB Preview. The Preview database must receive the fictional fixture before that AWB can resolve publicly; no existing Preview records may be overwritten or deleted.
